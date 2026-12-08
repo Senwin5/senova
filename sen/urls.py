@@ -5,11 +5,16 @@ from django.conf.urls.static import static
 
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
-    path ('',include ('senova.urls')),
-    path("accounts/", include("accounts.urls")),
-   
+    path("admin/", admin.site.urls),
+
+    # Account and authentication APIs
+    path("api/accounts/", include("accounts.urls")),
+
+    # Dating feature APIs
+    path("api/senova/", include("senova.urls")),
 ]
+
+
 
 admin.site.site_header = "Senova Admin "
 admin.site.site_title = " Senova "
