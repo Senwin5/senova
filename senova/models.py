@@ -1,3 +1,1138 @@
-from django.db import models
 
-# Create your models here.
+import uuid
+
+from django.conf import settings
+from django.db import models
+from django.core.validators import (
+    MinValueValidator,
+    MaxValueValidator
+)
+from django.utils import timezone
+
+
+class Profile(models.Model):
+    """
+    Main dating profile for each SENOVA user.
+    """
+
+    class Gender(models.TextChoices):
+        MALE = "male", "Male"
+        FEMALE = "female", "Female"
+        NON_BINARY = "non_binary", "Non-binary"
+        OTHER = "other", "Other"
+
+    class RelationshipGoal(models.TextChoices):
+        LONG_TERM = "long_term", "Long-term relationship"
+        CASUAL = "casual", "Casual dating"
+        FRIENDSHIP = "friendship", "Friendship"
+        MARRIAGE = "marriage", "Marriage"
+        NOT_SURE = "not_sure", "Not sure yet"
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="profile"
+    )
+
+    display_name = models.CharField(max_length=100)
+
+    bio = models.TextField(max_length=1000, blank=True)
+
+    gender = models.CharField(
+        max_length=20,
+        choices=Gender.choices
+    )
+
+    relationship_goal = models.CharField(
+        max_length=20,
+        choices=RelationshipGoal.choices,
+        blank=True
+    )
+
+    occupation = models.CharField(max_length=150, blank=True)
+
+    education = models.CharField(max_length=150, blank=True)
+
+    height_cm = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(50), MaxValueValidator(250)]
+    )
+
+    city = models.CharField(max_length=100, blank=True)
+
+    country = models.CharField(max_length=100, blank=True)
+
+    is_profile_complete = models.BooleanField(default=False)
+
+    is_visible = models.BooleanField(default=True)
+
+    is_verified = models.BooleanField(default=False)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.display_name
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class ProfilePhoto(models.Model):
+    """
+    Stores user profile pictures.
+    """
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    profile = models.ForeignKey(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="photos"
+    )
+
+    image = models.ImageField(upload_to="senova/profile_photos/")
+
+    is_primary = models.BooleanField(default=False)
+
+    position = models.PositiveSmallIntegerField(default=0)
+
+    is_approved = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Photo - {self.profile.display_name}"
+
+    class Meta:
+        ordering = ["position", "-created_at"]
+
+
+class Interest(models.Model):
+    """
+    Available interests users can select.
+    """
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    name = models.CharField(max_length=100, unique=True)
+
+    category = models.CharField(max_length=100, blank=True)
+
+    icon = models.CharField(max_length=100, blank=True)
+
+    is_active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        ordering = ["name"]
+
+
+class UserInterest(models.Model):
+    """
+    Connects users to their selected interests.
+    """
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    profile = models.ForeignKey(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="user_interests"
+    )
+
+    interest = models.ForeignKey(
+        Interest,
+        on_delete=models.CASCADE,
+        related_name="interested_profiles"
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["profile", "interest"],
+                name="unique_profile_interest"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.profile} - {self.interest}"
+
+
+class DatingPreference(models.Model):
+    """
+    Stores the kind of people a user wants to discover.
+    """
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    class GenderPreference(models.TextChoices):
+        MALE = "male", "Male"
+        FEMALE = "female", "Female"
+        NON_BINARY = "non_binary", "Non-binary"
+        EVERYONE = "everyone", "Everyone"
+
+    profile = models.OneToOneField(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="dating_preference"
+    )
+
+    interested_in = models.CharField(
+        max_length=20,
+        choices=GenderPreference.choices,
+        default=GenderPreference.EVERYONE
+    )
+
+    min_age = models.PositiveSmallIntegerField(
+        default=18,
+        validators=[MinValueValidator(18), MaxValueValidator(100)]
+    )
+
+    max_age = models.PositiveSmallIntegerField(
+        default=35,
+        validators=[MinValueValidator(18), MaxValueValidator(100)]
+    )
+
+    max_distance_km = models.PositiveSmallIntegerField(default=50)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        if self.min_age > self.max_age:
+            raise ValidationError(
+                "Minimum age cannot exceed maximum age."
+            )
+
+    def __str__(self):
+        return f"Preferences - {self.profile.display_name}"
+
+
+
+class UserLocation(models.Model):
+    """
+    Stores the user's approximate discovery location.
+    """
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    profile = models.OneToOneField(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="location"
+    )
+
+    latitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True
+    )
+
+    longitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True
+    )
+
+    city = models.CharField(max_length=100, blank=True)
+
+    country = models.CharField(max_length=100, blank=True)
+
+    location_updated_at = models.DateTimeField(
+        auto_now=True
+    )
+
+    def __str__(self):
+        return f"Location - {self.profile.display_name}"
+
+
+class ProfileView(models.Model):
+    """
+    Tracks who viewed another user's profile.
+    """
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    viewer = models.ForeignKey(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="profiles_viewed"
+    )
+
+    viewed_profile = models.ForeignKey(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="profile_views"
+    )
+
+    viewed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-viewed_at"]
+        indexes = [
+            models.Index(fields=["viewed_profile", "viewed_at"])
+        ]
+
+    def __str__(self):
+        return f"{self.viewer} viewed {self.viewed_profile}"
+
+
+
+
+
+class Swipe(models.Model):
+    """
+    Records likes and passes between users.
+    """
+
+    class Action(models.TextChoices):
+        LIKE = "like", "Like"
+        PASS = "pass", "Pass"
+        SUPERLIKE = "superlike", "Super Like"
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    swiper = models.ForeignKey(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="swipes_sent"
+    )
+
+    swiped_profile = models.ForeignKey(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="swipes_received"
+    )
+
+    action = models.CharField(
+        max_length=15,
+        choices=Action.choices
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["swiper", "swiped_profile"],
+                name="unique_user_swipe"
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(swiper=models.F("swiped_profile")),
+                name="cannot_swipe_own_profile"
+            )
+        ]
+
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.swiper} - {self.action} - {self.swiped_profile}"
+
+
+class Match(models.Model):
+    """
+    Represents a mutual match between two users.
+    """
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    user_one = models.ForeignKey(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="matches_as_user_one"
+    )
+
+    user_two = models.ForeignKey(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="matches_as_user_two"
+    )
+
+    is_active = models.BooleanField(default=True)
+
+    matched_at = models.DateTimeField(auto_now_add=True)
+
+    unmatched_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user_one", "user_two"],
+                name="unique_match_pair"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(user_one__lt=models.F("user_two")),
+                name="match_users_must_be_ordered"
+            )
+        ]
+
+        ordering = ["-matched_at"]
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        if self.user_one_id == self.user_two_id:
+            raise ValidationError("A user cannot match with themselves.")
+
+    def save(self, *args, **kwargs):
+        if self.user_one_id and self.user_two_id:
+            if self.user_one_id == self.user_two_id:
+                from django.core.exceptions import ValidationError
+                raise ValidationError("A user cannot match with themselves.")
+
+            if str(self.user_one_id) > str(self.user_two_id):
+                self.user_one, self.user_two = self.user_two, self.user_one
+
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"Match: {self.user_one} + {self.user_two}"
+
+
+
+
+class Conversation(models.Model):
+    """
+    Chat conversation between matched users.
+    """
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    match = models.OneToOneField(
+        Match,
+        on_delete=models.CASCADE,
+        related_name="conversation",
+        null=True,
+        blank=True
+    )
+
+    is_active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Conversation {self.id}"
+
+
+class ConversationParticipant(models.Model):
+    """
+    Users participating in a conversation.
+    """
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    conversation = models.ForeignKey(
+        Conversation,
+        on_delete=models.CASCADE,
+        related_name="participants"
+    )
+
+    profile = models.ForeignKey(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="conversations"
+    )
+
+    joined_at = models.DateTimeField(auto_now_add=True)
+
+    last_read_at = models.DateTimeField(null=True, blank=True)
+
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["conversation", "profile"],
+                name="unique_conversation_participant"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.profile} in {self.conversation}"
+
+
+class Message(models.Model):
+    """
+    Individual messages inside conversations.
+    """
+
+    class MessageType(models.TextChoices):
+        TEXT = "text", "Text"
+        IMAGE = "image", "Image"
+        VIDEO = "video", "Video"
+        AUDIO = "audio", "Audio"
+        SYSTEM = "system", "System"
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    conversation = models.ForeignKey(
+        Conversation,
+        on_delete=models.CASCADE,
+        related_name="messages"
+    )
+
+    sender = models.ForeignKey(
+        Profile,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="sent_messages"
+    )
+
+    message_type = models.CharField(
+        max_length=10,
+        choices=MessageType.choices,
+        default=MessageType.TEXT
+    )
+
+    content = models.TextField(blank=True)
+
+    reply_to = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="replies"
+    )
+
+    is_edited = models.BooleanField(default=False)
+
+    is_deleted = models.BooleanField(default=False)
+
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    edited_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["sent_at"]
+        indexes = [
+            models.Index(fields=["conversation", "sent_at"])
+        ]
+
+    def __str__(self):
+        return f"Message - {self.id}"
+
+
+class MessageAttachment(models.Model):
+    """
+    Images, videos and other files attached to messages.
+    """
+
+    class AttachmentType(models.TextChoices):
+        IMAGE = "image", "Image"
+        VIDEO = "video", "Video"
+        AUDIO = "audio", "Audio"
+        FILE = "file", "File"
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    message = models.ForeignKey(
+        Message,
+        on_delete=models.CASCADE,
+        related_name="attachments"
+    )
+
+    file = models.FileField(
+        upload_to="senova/chat_attachments/"
+    )
+
+    attachment_type = models.CharField(
+        max_length=10,
+        choices=AttachmentType.choices
+    )
+
+    file_name = models.CharField(max_length=255, blank=True)
+
+    file_size = models.PositiveBigIntegerField(default=0)
+
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.file_name or str(self.id)
+
+
+
+
+class SubscriptionPlan(models.Model):
+    """
+    Available SENOVA subscription plans.
+    """
+
+    class BillingPeriod(models.TextChoices):
+        MONTHLY = "monthly", "Monthly"
+        QUARTERLY = "quarterly", "Quarterly"
+        YEARLY = "yearly", "Yearly"
+        LIFETIME = "lifetime", "Lifetime"
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    name = models.CharField(max_length=100, unique=True)
+
+    description = models.TextField(blank=True)
+
+    price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2
+    )
+
+    currency = models.CharField(max_length=3, default="NGN")
+
+    billing_period = models.CharField(
+        max_length=15,
+        choices=BillingPeriod.choices
+    )
+
+    duration_days = models.PositiveIntegerField(
+        null=True,
+        blank=True
+    )
+
+    features = models.JSONField(default=list, blank=True)
+
+    is_active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        ordering = ["price"]
+
+
+class Subscription(models.Model):
+    """
+    A user's subscription to a SENOVA plan.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        ACTIVE = "active", "Active"
+        EXPIRED = "expired", "Expired"
+        CANCELLED = "cancelled", "Cancelled"
+        FAILED = "failed", "Failed"
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="subscriptions"
+    )
+
+    plan = models.ForeignKey(
+        SubscriptionPlan,
+        on_delete=models.PROTECT,
+        related_name="subscriptions"
+    )
+
+    status = models.CharField(
+        max_length=15,
+        choices=Status.choices,
+        default=Status.PENDING
+    )
+
+    starts_at = models.DateTimeField(null=True, blank=True)
+
+    expires_at = models.DateTimeField(null=True, blank=True)
+
+    auto_renew = models.BooleanField(default=False)
+
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.user.email} - {self.plan.name}"
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["user", "status"])
+        ]
+
+
+class PaymentTransaction(models.Model):
+    """
+    Stores payment records from payment providers.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        SUCCESS = "success", "Successful"
+        FAILED = "failed", "Failed"
+        REFUNDED = "refunded", "Refunded"
+
+    class Provider(models.TextChoices):
+        PAYSTACK = "paystack", "Paystack"
+        FLUTTERWAVE = "flutterwave", "Flutterwave"
+        STRIPE = "stripe", "Stripe"
+        OTHER = "other", "Other"
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="payment_transactions"
+    )
+
+    subscription = models.ForeignKey(
+        Subscription,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="transactions"
+    )
+
+    provider = models.CharField(
+        max_length=20,
+        choices=Provider.choices
+    )
+
+    reference = models.CharField(
+        max_length=255,
+        unique=True
+    )
+
+    provider_transaction_id = models.CharField(
+        max_length=255,
+        blank=True
+    )
+
+    amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2
+    )
+
+    currency = models.CharField(max_length=3, default="NGN")
+
+    status = models.CharField(
+        max_length=15,
+        choices=Status.choices,
+        default=Status.PENDING
+    )
+
+    payment_metadata = models.JSONField(default=dict, blank=True)
+
+    paid_at = models.DateTimeField(null=True, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.reference
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class UserEntitlement(models.Model):
+    """
+    Features and privileges available to a user.
+    Examples: unlimited likes, see who liked you.
+    """
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="entitlements"
+    )
+
+    feature_code = models.CharField(max_length=100)
+
+    feature_name = models.CharField(max_length=150)
+
+    is_active = models.BooleanField(default=True)
+
+    starts_at = models.DateTimeField(default=timezone.now)
+
+    expires_at = models.DateTimeField(null=True, blank=True)
+
+    metadata = models.JSONField(default=dict, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "feature_code"],
+                name="unique_user_entitlement"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.user.email} - {self.feature_code}"
+
+
+class ProfileBoost(models.Model):
+    """
+    Records profile visibility boosts.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        ACTIVE = "active", "Active"
+        COMPLETED = "completed", "Completed"
+        CANCELLED = "cancelled", "Cancelled"
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    profile = models.ForeignKey(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="boosts"
+    )
+
+    payment = models.ForeignKey(
+        PaymentTransaction,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="boosts"
+    )
+
+    status = models.CharField(
+        max_length=15,
+        choices=Status.choices,
+        default=Status.PENDING
+    )
+
+    starts_at = models.DateTimeField(null=True, blank=True)
+
+    expires_at = models.DateTimeField(null=True, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Boost - {self.profile.display_name}"
+
+
+
+
+class Notification(models.Model):
+    """
+    Stores notifications for SENOVA users.
+    """
+
+    class NotificationType(models.TextChoices):
+        LIKE = "like", "Like"
+        MATCH = "match", "New Match"
+        MESSAGE = "message", "New Message"
+        PROFILE_VIEW = "profile_view", "Profile View"
+        SUBSCRIPTION = "subscription", "Subscription"
+        VERIFICATION = "verification", "Verification"
+        SYSTEM = "system", "System"
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="notifications"
+    )
+
+    notification_type = models.CharField(
+        max_length=20,
+        choices=NotificationType.choices
+    )
+
+    title = models.CharField(max_length=200)
+
+    message = models.TextField()
+
+    data = models.JSONField(default=dict, blank=True)
+
+    is_read = models.BooleanField(default=False)
+
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["user", "is_read", "created_at"])
+        ]
+
+    def __str__(self):
+        return f"{self.user.email} - {self.title}"
+
+
+
+
+class UserBlock(models.Model):
+    """
+    Allows users to block other users.
+    """
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    blocker = models.ForeignKey(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="users_blocked"
+    )
+
+    blocked = models.ForeignKey(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="blocked_by_users"
+    )
+
+    reason = models.CharField(max_length=255, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["blocker", "blocked"],
+                name="unique_user_block"
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(blocker=models.F("blocked")),
+                name="cannot_block_self"
+            )
+        ]
+
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.blocker} blocked {self.blocked}"
+
+
+class UserReport(models.Model):
+    """
+    Allows users to report inappropriate accounts.
+    """
+
+    class ReportReason(models.TextChoices):
+        FAKE_PROFILE = "fake_profile", "Fake Profile"
+        HARASSMENT = "harassment", "Harassment"
+        ABUSE = "abuse", "Abuse"
+        SCAM = "scam", "Scam"
+        INAPPROPRIATE_CONTENT = "inappropriate_content", "Inappropriate Content"
+        SPAM = "spam", "Spam"
+        OTHER = "other", "Other"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        REVIEWING = "reviewing", "Under Review"
+        RESOLVED = "resolved", "Resolved"
+        DISMISSED = "dismissed", "Dismissed"
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    reporter = models.ForeignKey(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="reports_submitted"
+    )
+
+    reported_user = models.ForeignKey(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="reports_received"
+    )
+
+    reason = models.CharField(
+        max_length=30,
+        choices=ReportReason.choices
+    )
+
+    description = models.TextField(blank=True)
+
+    status = models.CharField(
+        max_length=15,
+        choices=Status.choices,
+        default=Status.PENDING
+    )
+
+    admin_notes = models.TextField(blank=True)
+
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["reported_user", "status"])
+        ]
+
+    def __str__(self):
+        return f"Report: {self.reporter} -> {self.reported_user}"
+
+
+class VerificationRequest(models.Model):
+    """
+    Handles identity and photo verification requests.
+    """
+
+    class VerificationType(models.TextChoices):
+        PHOTO = "photo", "Photo Verification"
+        IDENTITY = "identity", "Identity Verification"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    profile = models.ForeignKey(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="verification_requests"
+    )
+
+    verification_type = models.CharField(
+        max_length=15,
+        choices=VerificationType.choices
+    )
+
+    document = models.FileField(
+        upload_to="senova/verification/",
+        null=True,
+        blank=True
+    )
+
+    selfie = models.ImageField(
+        upload_to="senova/verification/selfies/",
+        null=True,
+        blank=True
+    )
+
+    status = models.CharField(
+        max_length=15,
+        choices=Status.choices,
+        default=Status.PENDING
+    )
+
+    admin_notes = models.TextField(blank=True)
+
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.profile.display_name} - {self.verification_type}"
+
+    class Meta:
+        ordering = ["-created_at"]
