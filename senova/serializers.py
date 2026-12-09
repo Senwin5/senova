@@ -10,10 +10,19 @@ from .models import (
     UserInterest,
     DatingPreference,
     UserLocation,
+    Complexion,
+    Match,
+    Report,
+    Notification,
 )
 
 
+# ============================================================
+# PROFILE PHOTOS
+# ============================================================
+
 class ProfilePhotoSerializer(serializers.ModelSerializer):
+
     class Meta:
         model = ProfilePhoto
         fields = [
@@ -24,6 +33,7 @@ class ProfilePhotoSerializer(serializers.ModelSerializer):
             "is_approved",
             "created_at",
         ]
+
         read_only_fields = [
             "id",
             "is_approved",
@@ -31,7 +41,12 @@ class ProfilePhotoSerializer(serializers.ModelSerializer):
         ]
 
 
+# ============================================================
+# INTERESTS
+# ============================================================
+
 class InterestSerializer(serializers.ModelSerializer):
+
     class Meta:
         model = Interest
         fields = [
@@ -43,6 +58,7 @@ class InterestSerializer(serializers.ModelSerializer):
 
 
 class UserInterestSerializer(serializers.ModelSerializer):
+
     interest = InterestSerializer(read_only=True)
 
     class Meta:
@@ -54,7 +70,12 @@ class UserInterestSerializer(serializers.ModelSerializer):
         ]
 
 
+# ============================================================
+# USER LOCATION
+# ============================================================
+
 class UserLocationSerializer(serializers.ModelSerializer):
+
     class Meta:
         model = UserLocation
         fields = [
@@ -65,10 +86,33 @@ class UserLocationSerializer(serializers.ModelSerializer):
             "country",
             "location_updated_at",
         ]
-        read_only_fields = ["id", "location_updated_at"]
 
+        read_only_fields = [
+            "id",
+            "location_updated_at",
+        ]
+
+    def validate_latitude(self, value):
+        if value is not None and not -90 <= value <= 90:
+            raise serializers.ValidationError(
+                "Latitude must be between -90 and 90."
+            )
+        return value
+
+    def validate_longitude(self, value):
+        if value is not None and not -180 <= value <= 180:
+            raise serializers.ValidationError(
+                "Longitude must be between -180 and 180."
+            )
+        return value
+
+
+# ============================================================
+# DATING PREFERENCES
+# ============================================================
 
 class DatingPreferenceSerializer(serializers.ModelSerializer):
+
     class Meta:
         model = DatingPreference
         fields = [
@@ -81,9 +125,14 @@ class DatingPreferenceSerializer(serializers.ModelSerializer):
             "max_distance_km",
             "updated_at",
         ]
-        read_only_fields = ["id", "updated_at"]
+
+        read_only_fields = [
+            "id",
+            "updated_at",
+        ]
 
     def validate(self, attrs):
+
         min_age = attrs.get(
             "min_age",
             getattr(self.instance, "min_age", 18)
@@ -94,29 +143,37 @@ class DatingPreferenceSerializer(serializers.ModelSerializer):
             getattr(self.instance, "max_age", 35)
         )
 
-        if min_age > max_age:
-            raise serializers.ValidationError({
-                "max_age": "Maximum age must be greater than or equal to minimum age."
-            })
-
         if min_age < 18:
             raise serializers.ValidationError({
                 "min_age": "Dating preferences must start at age 18."
             })
 
-        valid_complexions = {
-            value for value, label in Profile.Complexion.choices
-        }
+        if min_age > max_age:
+            raise serializers.ValidationError({
+                "max_age": (
+                    "Maximum age must be greater than or equal "
+                    "to minimum age."
+                )
+            })
 
         complexions = attrs.get(
             "preferred_complexions",
             getattr(self.instance, "preferred_complexions", [])
         )
 
-        if not isinstance(complexions, list):
+        if (
+            not isinstance(complexions, list)
+            or not all(isinstance(item, str) for item in complexions)
+        ):
             raise serializers.ValidationError({
-                "preferred_complexions": "Provide a list of complexions."
+                "preferred_complexions": (
+                    "Provide a list of valid complexion values."
+                )
             })
+
+        valid_complexions = {
+            value for value, label in Complexion.choices
+        }
 
         invalid = set(complexions) - valid_complexions
 
@@ -130,23 +187,38 @@ class DatingPreferenceSerializer(serializers.ModelSerializer):
         return attrs
 
 
+# ============================================================
+# PROFILE
+# ============================================================
+
 class ProfileSerializer(serializers.ModelSerializer):
-    photos = ProfilePhotoSerializer(many=True, read_only=True)
+
+    photos = ProfilePhotoSerializer(
+        many=True,
+        read_only=True
+    )
 
     interests = serializers.SerializerMethodField()
 
-    dating_preference = DatingPreferenceSerializer(read_only=True)
+    dating_preference = DatingPreferenceSerializer(
+        read_only=True
+    )
 
-    location = UserLocationSerializer(read_only=True)
+    location = UserLocationSerializer(
+        read_only=True
+    )
 
     date_of_birth = serializers.SerializerMethodField()
 
     age = serializers.SerializerMethodField()
 
-    is_profile_complete = serializers.BooleanField(read_only=True)
+    is_profile_complete = serializers.BooleanField(
+        read_only=True
+    )
 
     class Meta:
         model = Profile
+
         fields = [
             "id",
             "display_name",
@@ -158,7 +230,6 @@ class ProfileSerializer(serializers.ModelSerializer):
             "nationality",
             "state",
             "city",
-            "country",
             "complexion",
             "occupation",
             "education",
@@ -188,6 +259,7 @@ class ProfileSerializer(serializers.ModelSerializer):
         return getattr(obj.user, "date_of_birth", None)
 
     def get_age(self, obj):
+
         dob = getattr(obj.user, "date_of_birth", None)
 
         if not dob:
@@ -202,6 +274,7 @@ class ProfileSerializer(serializers.ModelSerializer):
         )
 
     def get_interests(self, obj):
+
         interests = Interest.objects.filter(
             interested_profiles__profile=obj,
             is_active=True
@@ -213,6 +286,7 @@ class ProfileSerializer(serializers.ModelSerializer):
         ).data
 
     def validate_height_cm(self, value):
+
         if value is not None and not 50 <= value <= 250:
             raise serializers.ValidationError(
                 "Height must be between 50 and 250 cm."
@@ -221,6 +295,7 @@ class ProfileSerializer(serializers.ModelSerializer):
         return value
 
     def create(self, validated_data):
+
         request = self.context["request"]
 
         return Profile.objects.create(
@@ -230,8 +305,102 @@ class ProfileSerializer(serializers.ModelSerializer):
 
 
 class ProfileDiscoverySerializer(ProfileSerializer):
-    """
-    Serializer used when displaying other users.
-    """
-
     pass
+
+
+# ============================================================
+# MATCHES
+# ============================================================
+
+class MatchSerializer(serializers.ModelSerializer):
+
+    user_one = ProfileSerializer(read_only=True)
+
+    user_two = ProfileSerializer(read_only=True)
+
+    class Meta:
+        model = Match
+
+        fields = [
+            "id",
+            "user_one",
+            "user_two",
+            "is_active",
+            "matched_at",
+            "unmatched_at",
+        ]
+
+        read_only_fields = fields
+
+
+# ============================================================
+# REPORTS
+# ============================================================
+
+class ReportSerializer(serializers.ModelSerializer):
+
+    reported_profile = serializers.PrimaryKeyRelatedField(
+        read_only=True
+    )
+
+    class Meta:
+        model = Report
+
+        fields = [
+            "id",
+            "reported_profile",
+            "reason",
+            "description",
+            "status",
+            "created_at",
+        ]
+
+        read_only_fields = [
+            "id",
+            "reported_profile",
+            "status",
+            "created_at",
+        ]
+
+    def validate_reason(self, value):
+
+        valid_reasons = {
+            choice[0]
+            for choice in Report.Reason.choices
+        }
+
+        if value not in valid_reasons:
+            raise serializers.ValidationError(
+                "Invalid report reason."
+            )
+
+        return value
+
+
+# ============================================================
+# NOTIFICATIONS
+# ============================================================
+
+class NotificationSerializer(serializers.ModelSerializer):
+
+    actor = ProfileSerializer(read_only=True)
+
+    related_match = serializers.PrimaryKeyRelatedField(
+        read_only=True
+    )
+
+    class Meta:
+        model = Notification
+
+        fields = [
+            "id",
+            "actor",
+            "notification_type",
+            "title",
+            "message",
+            "is_read",
+            "related_match",
+            "created_at",
+        ]
+
+        read_only_fields = fields

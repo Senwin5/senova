@@ -9,58 +9,130 @@ from .views import (
     InterestListView,
     UpdateUserInterestsView,
     LikeProfileView,
+    UserLocationView,
+    BlockProfileView,
+    ReportProfileView,
+    MatchListView,
+    NotificationListView,
 )
 
 
 urlpatterns = [
 
-    # Current user's profile
+    # ========================================================
+    # PROFILE
+    # ========================================================
+
     path(
         "profile/me/",
         MyProfileView.as_view(),
         name="my-profile"
     ),
 
-    # Dating preferences
+    # ========================================================
+    # DATING PREFERENCES
+    # ========================================================
+
     path(
         "preferences/",
         DatingPreferenceView.as_view(),
         name="dating-preferences"
     ),
 
-    # Vertical discovery feed
+    # ========================================================
+    # VERTICAL SCROLL DISCOVERY
+    # ========================================================
+
     path(
         "discover/",
         ProfileDiscoveryView.as_view(),
         name="profile-discovery"
     ),
 
-    # Upload profile photos
+    # ========================================================
+    # PROFILE PHOTOS
+    # ========================================================
+
     path(
         "profile/photos/",
         ProfilePhotoUploadView.as_view(),
         name="upload-profile-photo"
     ),
 
-    # Available interests
+    # ========================================================
+    # INTERESTS
+    # ========================================================
+
     path(
         "interests/",
         InterestListView.as_view(),
         name="interest-list"
     ),
 
-    # Select interests
     path(
         "interests/my/",
         UpdateUserInterestsView.as_view(),
         name="my-interests"
     ),
 
-    # Like another user
+    # ========================================================
+    # LIKE PROFILE
+    # ========================================================
+
     path(
         "profiles/<uuid:profile_id>/like/",
         LikeProfileView.as_view(),
         name="like-profile"
+    ),
+
+    # ========================================================
+    # USER LOCATION
+    # ========================================================
+
+    path(
+        "location/",
+        UserLocationView.as_view(),
+        name="user-location"
+    ),
+
+    # ========================================================
+    # BLOCK / UNBLOCK PROFILE
+    # ========================================================
+
+    path(
+        "profiles/<uuid:profile_id>/block/",
+        BlockProfileView.as_view(),
+        name="block-profile"
+    ),
+
+    # ========================================================
+    # REPORT PROFILE
+    # ========================================================
+
+    path(
+        "profiles/<uuid:profile_id>/report/",
+        ReportProfileView.as_view(),
+        name="report-profile"
+    ),
+
+    # ========================================================
+    # MATCHES
+    # ========================================================
+
+    path(
+        "matches/",
+        MatchListView.as_view(),
+        name="match-list"
+    ),
+
+    # ========================================================
+    # NOTIFICATIONS
+    # ========================================================
+
+    path(
+        "notifications/",
+        NotificationListView.as_view(),
+        name="notification-list"
     ),
 
 ]
