@@ -10,16 +10,20 @@ from django.core.validators import (
 from django.utils import timezone
 
 
+class Completion(models.TextChoices):
+    FAIR = "fair", "Fair"
+    LIGHT = "light", "Light"
+    BROWN = "brown", "Brown"
+    DARK = "dark", "Dark"
+    
+
 class Profile(models.Model):
     """
     Main dating profile for each SENOVA user.
     """
-
     class Gender(models.TextChoices):
         MALE = "male", "Male"
         FEMALE = "female", "Female"
-        NON_BINARY = "non_binary", "Non-binary"
-        OTHER = "other", "Other"
 
     class RelationshipGoal(models.TextChoices):
         LONG_TERM = "long_term", "Long-term relationship"
@@ -41,35 +45,44 @@ class Profile(models.Model):
     )
 
     display_name = models.CharField(max_length=100)
-
     bio = models.TextField(max_length=1000, blank=True)
-
-    gender = models.CharField(
-        max_length=20,
-        choices=Gender.choices
-    )
-
-    relationship_goal = models.CharField(
-        max_length=20,
-        choices=RelationshipGoal.choices,
-        blank=True
-    )
-
+    gender = models.CharField(max_length=20,choices=Gender.choices)
+    relationship_goal = models.CharField(max_length=20,choices=RelationshipGoal.choices,blank=True)
     occupation = models.CharField(max_length=150, blank=True)
-
     education = models.CharField(max_length=150, blank=True)
-
     height_cm = models.PositiveSmallIntegerField(
         null=True,
         blank=True,
         validators=[MinValueValidator(50), MaxValueValidator(250)]
     )
 
+    nationality = models.CharField( max_length=100, blank=True)
     city = models.CharField(max_length=100, blank=True)
+    state = models.CharField(max_length=100,blank=True)
+    complexion = models.CharField(
+        max_length=20,
+        choices=Completion.choices,
+        blank=True
+    )
 
-    country = models.CharField(max_length=100, blank=True)
+    @property
+    def is_profile_complete(self):
+        required_fields = [
+            self.display_name,
+            self.gender,
+            self.nationality,
+            self.state,
+            self.city,
+            self.complexion,
+            self.bio,
+        ]
 
-    is_profile_complete = models.BooleanField(default=False)
+        has_primary_photo = self.photos.filter(
+            is_primary=True,
+            is_approved=True
+        ).exists()
+
+        return all(required_fields) and has_primary_photo
 
     is_visible = models.BooleanField(default=True)
 
@@ -109,7 +122,7 @@ class ProfilePhoto(models.Model):
 
     position = models.PositiveSmallIntegerField(default=0)
 
-    is_approved = models.BooleanField(default=True)
+    is_approved = models.BooleanField(default=False)
 
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -196,16 +209,33 @@ class DatingPreference(models.Model):
         editable=False
     )
 
+    class HeightPreference(models.TextChoices):
+        SHORT = "short", "Short"
+        AVERAGE = "average", "Average"
+        TALL = "tall", "Tall"
+        ANY = "any", "No preference"
+
     class GenderPreference(models.TextChoices):
         MALE = "male", "Male"
         FEMALE = "female", "Female"
-        NON_BINARY = "non_binary", "Non-binary"
         EVERYONE = "everyone", "Everyone"
+        
 
     profile = models.OneToOneField(
         Profile,
         on_delete=models.CASCADE,
         related_name="dating_preference"
+    )
+
+    preferred_height = models.CharField(
+        max_length=20,
+        choices=HeightPreference.choices,
+        default=HeightPreference.ANY
+    )
+
+    preferred_complexions = models.JSONField(
+        default=list,
+        blank=True
     )
 
     interested_in = models.CharField(
@@ -908,18 +938,14 @@ class ProfileBoost(models.Model):
 
 
 class Notification(models.Model):
-    """
-    Stores notifications for SENOVA users.
-    """
 
-    class NotificationType(models.TextChoices):
-        LIKE = "like", "Like"
+    class Type(models.TextChoices):
+        LIKE = "like", "New Like"
         MATCH = "match", "New Match"
-        MESSAGE = "message", "New Message"
         PROFILE_VIEW = "profile_view", "Profile View"
-        SUBSCRIPTION = "subscription", "Subscription"
-        VERIFICATION = "verification", "Verification"
-        SYSTEM = "system", "System"
+        MESSAGE = "message", "New Message"
+        SYSTEM = "system", "System Notification"
+        REPORT_UPDATE = "report_update", "Report Update"
 
     id = models.UUIDField(
         primary_key=True,
@@ -927,38 +953,52 @@ class Notification(models.Model):
         editable=False
     )
 
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
+    recipient = models.ForeignKey(
+        Profile,
         on_delete=models.CASCADE,
         related_name="notifications"
     )
 
-    notification_type = models.CharField(
-        max_length=20,
-        choices=NotificationType.choices
+    actor = models.ForeignKey(
+        Profile,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="notifications_sent"
     )
 
-    title = models.CharField(max_length=200)
+    notification_type = models.CharField(
+        max_length=30,
+        choices=Type.choices
+    )
 
-    message = models.TextField()
+    title = models.CharField(max_length=150)
 
-    data = models.JSONField(default=dict, blank=True)
+    message = models.CharField(max_length=500)
 
     is_read = models.BooleanField(default=False)
 
-    read_at = models.DateTimeField(null=True, blank=True)
+    related_match = models.ForeignKey(
+        Match,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="notifications"
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-created_at"]
+
         indexes = [
-            models.Index(fields=["user", "is_read", "created_at"])
+            models.Index(
+                fields=["recipient", "is_read", "created_at"]
+            )
         ]
 
     def __str__(self):
-        return f"{self.user.email} - {self.title}"
-
+        return f"{self.recipient} - {self.title}"
 
 
 
@@ -1136,3 +1176,116 @@ class VerificationRequest(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+
+
+
+class Block(models.Model):
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    blocker = models.ForeignKey(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="blocks_created"
+    )
+
+    blocked = models.ForeignKey(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="blocks_received"
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["blocker", "blocked"],
+                name="unique_profile_block"
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(blocker=models.F("blocked")),
+                name="cannot_block_self"
+            )
+        ]
+
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.blocker} blocked {self.blocked}"
+
+
+
+
+class Report(models.Model):
+
+    class Reason(models.TextChoices):
+        FAKE_PROFILE = "fake_profile", "Fake profile"
+        HARASSMENT = "harassment", "Harassment"
+        INAPPROPRIATE_CONTENT = (
+            "inappropriate_content",
+            "Inappropriate content"
+        )
+        SCAM = "scam", "Scam or fraud"
+        UNDERAGE = "underage", "Underage user"
+        SPAM = "spam", "Spam"
+        OTHER = "other", "Other"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        REVIEWING = "reviewing", "Under review"
+        RESOLVED = "resolved", "Resolved"
+        DISMISSED = "dismissed", "Dismissed"
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    reporter = models.ForeignKey(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="reports_sent"
+    )
+
+    reported_profile = models.ForeignKey(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="reports_received"
+    )
+
+    reason = models.CharField(
+        max_length=40,
+        choices=Reason.choices
+    )
+
+    description = models.TextField(
+        max_length=2000,
+        blank=True
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING
+    )
+
+    admin_notes = models.TextField(blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+        indexes = [
+            models.Index(fields=["status", "created_at"])
+        ]
+
+    def __str__(self):
+        return f"Report: {self.reporter} - {self.reason}"

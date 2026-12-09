@@ -59,8 +59,6 @@ class ProfileAdmin(admin.ModelAdmin):
         "gender",
         "relationship_goal",
         "city",
-        "country",
-        "is_profile_complete",
         "is_visible",
         "is_verified",
         "created_at",
@@ -69,10 +67,8 @@ class ProfileAdmin(admin.ModelAdmin):
     list_filter = (
         "gender",
         "relationship_goal",
-        "is_profile_complete",
         "is_visible",
         "is_verified",
-        "country",
     )
 
     search_fields = (
@@ -80,7 +76,6 @@ class ProfileAdmin(admin.ModelAdmin):
         "user__email",
         "user__username",
         "city",
-        "country",
     )
 
     readonly_fields = (
