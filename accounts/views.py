@@ -16,7 +16,9 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenRefreshView
 
-from .models import User, OTPVerification, DeviceToken
+from senova.serializers import FCMTokenSerializer
+
+from .models import FCMDevice, User, OTPVerification, DeviceToken
 from .serializers import (
     UserRegistrationSerializer,
     UserLoginSerializer,
@@ -638,4 +640,35 @@ class DeviceTokenDeleteView(APIView):
         return Response(
             {"message": "Device removed successfully."},
             status=status.HTTP_200_OK
+        )
+
+
+class RegisterFCMTokenView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+
+        serializer = FCMTokenSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        token = serializer.validated_data["token"]
+        device_type = serializer.validated_data["device_type"]
+
+        device, created = FCMDevice.objects.update_or_create(
+            token=token,
+            defaults={
+                "user": request.user,
+                "device_type": device_type,
+                "is_active": True,
+            }
+        )
+
+        return Response(
+            {
+                "success": True,
+                "message": "FCM token registered successfully.",
+                "created": created,
+            },
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK
         )

@@ -4,6 +4,7 @@ import uuid
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 from django.utils import timezone
+from rest_framework import settings
 
 
 class User(AbstractUser):
@@ -235,3 +236,30 @@ class DeviceToken(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+
+
+class FCMDevice(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="fcm_devices"
+    )
+
+    token = models.TextField(unique=True)
+
+    device_type = models.CharField(
+        max_length=20,
+        choices=[
+            ("android", "Android"),
+            ("ios", "iOS"),
+        ],
+        default="android"
+    )
+
+    is_active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.user} - {self.device_type}"

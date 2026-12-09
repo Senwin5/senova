@@ -438,3 +438,24 @@ class NotificationSerializer(serializers.ModelSerializer):
         ]
 
         read_only_fields = fields
+
+
+
+# ============================================================
+# FIREBASE CLOUD MESSAGING (FCM)
+# ============================================================
+
+class FCMTokenSerializer(serializers.Serializer):
+
+    token = serializers.CharField(
+        required=True,
+        allow_blank=False
+    )
+
+    device_type = serializers.ChoiceField(
+        choices=[
+            ("android", "Android"),
+            ("ios", "iOS"),
+        ],
+        default="android"
+    )

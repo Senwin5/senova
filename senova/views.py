@@ -916,3 +916,5 @@ class NotificationListView(generics.ListAPIView):
             )
 
         return queryset.order_by("-created_at")
+
+

@@ -2,7 +2,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
-from .models import User, OTPVerification, DeviceToken
+from .models import FCMDevice, User, OTPVerification, DeviceToken
 
 
 @admin.register(User)
@@ -182,3 +182,37 @@ class DeviceTokenAdmin(admin.ModelAdmin):
     )
 
     ordering = ("-created_at",)
+
+
+
+@admin.register(FCMDevice)
+class FCMDeviceAdmin(admin.ModelAdmin):
+
+    list_display = (
+        "user",
+        "device_type",
+        "is_active",
+        "created_at",
+        "updated_at",
+    )
+
+    list_filter = (
+        "device_type",
+        "is_active",
+        "created_at",
+    )
+
+    search_fields = (
+        "user__email",
+        "user__username",
+        "token",
+    )
+
+    readonly_fields = (
+        "created_at",
+        "updated_at",
+    )
+
+    ordering = ("-created_at",)
+
+
