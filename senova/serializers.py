@@ -4,9 +4,11 @@ from datetime import date
 from rest_framework import serializers
 
 from .models import (
+    Block,
     Profile,
     ProfilePhoto,
     Interest,
+    ProfileView,
     UserInterest,
     DatingPreference,
     UserLocation,
@@ -377,6 +379,25 @@ class ReportSerializer(serializers.ModelSerializer):
         return value
 
 
+
+class MatchSerializer(serializers.ModelSerializer):
+
+    user_one = ProfileSerializer(read_only=True)
+    user_two = ProfileSerializer(read_only=True)
+
+    class Meta:
+        model = Match
+        fields = [
+            "id",
+            "user_one",
+            "user_two",
+            "is_active",
+            "matched_at",
+            "unmatched_at",
+        ]
+
+
+
 # ============================================================
 # NOTIFICATIONS
 # ============================================================
@@ -405,4 +426,86 @@ class NotificationSerializer(serializers.ModelSerializer):
 
         read_only_fields = fields
 
+
+
+class ProfileViewSerializer(serializers.ModelSerializer):
+
+    viewer = ProfileSerializer(read_only=True)
+
+    class Meta:
+        model = ProfileView
+        fields = [
+            "id",
+            "viewer",
+            "viewed_at",
+        ]
+
+
+class BlockSerializer(serializers.ModelSerializer):
+
+    blocked = serializers.PrimaryKeyRelatedField(
+        queryset=Profile.objects.all()
+    )
+
+    class Meta:
+        model = Block
+        fields = [
+            "id",
+            "blocked",
+            "created_at",
+        ]
+
+        read_only_fields = ["id", "created_at"]
+
+
+class ReportSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Report
+        fields = [
+            "id",
+            "reported_profile",
+            "reason",
+            "description",
+            "status",
+            "created_at",
+        ]
+
+        read_only_fields = [
+            "id",
+            "status",
+            "created_at",
+        ]
+
+    def validate_reported_profile(self, value):
+        request = self.context["request"]
+
+        reporter = Profile.objects.get(user=request.user)
+
+        if reporter.id == value.id:
+            raise serializers.ValidationError(
+                "You cannot report your own profile."
+            )
+
+        return value
+
+
+class NotificationSerializer(serializers.ModelSerializer):
+
+    actor = ProfileSerializer(read_only=True)
+
+    class Meta:
+        model = Notification
+        fields = [
+            "id",
+            "notification_type",
+            "title",
+            "message",
+            "actor",
+            "related_match",
+            "is_read",
+            "created_at",
+        ]
+
+        read_only_fields = fields
 

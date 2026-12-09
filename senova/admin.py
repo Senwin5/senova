@@ -22,8 +22,6 @@ from .models import (
     UserEntitlement,
     ProfileBoost,
     Notification,
-    UserBlock,
-    UserReport,
     VerificationRequest,
 )
 

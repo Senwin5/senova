@@ -2,6 +2,7 @@
 from django.urls import path
 
 from .views import (
+    RegisterFCMTokenView,
     RegisterView,
     OTPRequestView,
     OTPVerifyView,
@@ -85,4 +86,12 @@ urlpatterns = [
         DeviceTokenDeleteView.as_view(),
         name="device-remove",
     ),
+
+    path(
+    "fcm/register/",
+    RegisterFCMTokenView.as_view(),
+    name="register-fcm-token",
+),
+
+
 ]

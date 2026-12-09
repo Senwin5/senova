@@ -1003,6 +1003,121 @@ class Notification(models.Model):
 
 
 
+class UserBlock(models.Model):
+    """
+    Allows users to block other users.
+    """
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    blocker = models.ForeignKey(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="users_blocked"
+    )
+
+    blocked = models.ForeignKey(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="blocked_by_users"
+    )
+
+    reason = models.CharField(max_length=255, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["blocker", "blocked"],
+                name="unique_user_block"
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(blocker=models.F("blocked")),
+                name="cannot_block_self"
+            )
+        ]
+
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.blocker} blocked {self.blocked}"
+
+
+
+
+class UserReport(models.Model):
+    """
+    Allows users to report inappropriate accounts.
+    """
+
+    class ReportReason(models.TextChoices):
+        FAKE_PROFILE = "fake_profile", "Fake Profile"
+        HARASSMENT = "harassment", "Harassment"
+        ABUSE = "abuse", "Abuse"
+        SCAM = "scam", "Scam"
+        INAPPROPRIATE_CONTENT = "inappropriate_content", "Inappropriate Content"
+        SPAM = "spam", "Spam"
+        OTHER = "other", "Other"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        REVIEWING = "reviewing", "Under Review"
+        RESOLVED = "resolved", "Resolved"
+        DISMISSED = "dismissed", "Dismissed"
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    reporter = models.ForeignKey(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="reports_submitted"
+    )
+
+    reported_user = models.ForeignKey(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="reports_received"
+    )
+
+    reason = models.CharField(
+        max_length=30,
+        choices=ReportReason.choices
+    )
+
+    description = models.TextField(blank=True)
+
+    status = models.CharField(
+        max_length=15,
+        choices=Status.choices,
+        default=Status.PENDING
+    )
+
+    admin_notes = models.TextField(blank=True)
+
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["reported_user", "status"])
+        ]
+
+    def __str__(self):
+        return f"Report: {self.reporter} -> {self.reported_user}"
+
+
+
 class VerificationRequest(models.Model):
     """
     Handles identity and photo verification requests.

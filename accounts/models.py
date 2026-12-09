@@ -1,11 +1,10 @@
 
 import uuid
 
+from django.conf import settings
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 from django.utils import timezone
-from rest_framework import settings
-
 
 class User(AbstractUser):
     """

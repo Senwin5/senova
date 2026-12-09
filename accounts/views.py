@@ -16,10 +16,10 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenRefreshView
 
-from senova.serializers import FCMTokenSerializer
 
 from .models import FCMDevice, User, OTPVerification, DeviceToken
 from .serializers import (
+    FCMTokenSerializer,
     UserRegistrationSerializer,
     UserLoginSerializer,
     OTPRequestSerializer,
