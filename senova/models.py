@@ -1038,7 +1038,7 @@ class UserBlock(models.Model):
             ),
             models.CheckConstraint(
                 condition=~models.Q(blocker=models.F("blocked")),
-                name="cannot_block_self"
+                name="userblock_cannot_block_self"
             )
         ]
 
@@ -1085,7 +1085,7 @@ class UserReport(models.Model):
     reported_user = models.ForeignKey(
         Profile,
         on_delete=models.CASCADE,
-        related_name="reports_received"
+        related_name="user_reports_received"
     )
 
     reason = models.CharField(
@@ -1212,7 +1212,7 @@ class Block(models.Model):
             ),
             models.CheckConstraint(
                 condition=~models.Q(blocker=models.F("blocked")),
-                name="cannot_block_self"
+                name="block_cannot_block_self"
             )
         ]
 
@@ -1258,7 +1258,7 @@ class Report(models.Model):
     reported_profile = models.ForeignKey(
         Profile,
         on_delete=models.CASCADE,
-        related_name="reports_received"
+        related_name="profile_reports_received"
     )
 
     reason = models.CharField(

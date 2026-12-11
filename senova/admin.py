@@ -22,6 +22,8 @@ from .models import (
     UserEntitlement,
     ProfileBoost,
     Notification,
+    UserBlock,
+    UserReport,
     VerificationRequest,
 )
 
@@ -687,11 +689,11 @@ class ProfileBoostAdmin(admin.ModelAdmin):
 @admin.register(Notification)
 class NotificationAdmin(admin.ModelAdmin):
     list_display = (
-        "user",
+        "recipient",
+        "actor",
         "notification_type",
         "title",
         "is_read",
-        "read_at",
         "created_at",
     )
 
@@ -702,12 +704,17 @@ class NotificationAdmin(admin.ModelAdmin):
     )
 
     search_fields = (
-        "user__email",
+        "recipient__user__email",
+        "recipient__user__username",
         "title",
         "message",
     )
 
-    autocomplete_fields = ("user",)
+    autocomplete_fields = (
+        "recipient",
+        "actor",
+        "related_match",
+    )
 
     readonly_fields = (
         "id",
