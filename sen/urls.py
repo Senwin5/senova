@@ -15,9 +15,8 @@ urlpatterns = [
 ]
 
 
-
 admin.site.site_header = "Senova Admin "
-admin.site.site_title = " Senova "
+admin.site.site_title = "Senova"
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

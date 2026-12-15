@@ -8,7 +8,7 @@ import cloudinary
 import dj_database_url
 load_dotenv()
 from datetime import timedelta
-from django.contrib.messages import constants as messages
+from django.contrib.messages import constants as message
 
 
 from pathlib import Path
@@ -71,7 +71,7 @@ ROOT_URLCONF = 'sen.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [BASE_DIR / "templates"],
+        'DIRS': [],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -89,15 +89,16 @@ WSGI_APPLICATION = 'sen.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
+
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
+    "default": dj_database_url.config(
+        default="sqlite:///db.sqlite3"
+    )
 }
 
 
 ASGI_APPLICATION = "sen.asgi.application"
+
 
 
 REDIS_URL = os.environ.get("REDIS_URL")
