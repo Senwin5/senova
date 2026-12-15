@@ -36,6 +36,11 @@ ALLOWED_HOSTS = [
     "localhost"
 ]
 
+CSRF_TRUSTED_ORIGINS = [
+    "https://senova-production.up.railway.app",
+    "https://senova.com.ng",
+    "https://www.senova.com.ng",
+]
 
 # Application definition
 
