@@ -1,0 +1,68 @@
+/* SENOVA Admin Theme */
+
+:root {
+    --senova-primary: #7655e8;
+    --senova-background: #101323;
+    --senova-surface: #191e32;
+}
+
+/* Header */
+#header {
+    background: var(--senova-background);
+    color: white;
+}
+
+#site-name a {
+    color: white !important;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+/* Login page */
+.login {
+    background: var(--senova-background);
+}
+
+.login #container {
+    background: var(--senova-surface);
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid #34304f;
+}
+
+.login #content {
+    background: var(--senova-surface);
+    color: white;
+}
+
+.login label {
+    color: white;
+}
+
+.login input[type="text"],
+.login input[type="password"] {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid #414662;
+    border-radius: 8px;
+    background: #101528;
+    color: white;
+}
+
+/* Login button */
+input[type="submit"] {
+    background: var(--senova-primary) !important;
+    color: white !important;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 20px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+/* Dashboard header */
+.module h2,
+.module caption {
+    background: var(--senova-background);
+}
