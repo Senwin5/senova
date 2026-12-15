@@ -69,9 +69,9 @@ urlpatterns = [
 
     # USER PROFILE
     path(
-        "profile/",
-        UserProfileView.as_view(),
-        name="profile",
+    "account-profile/",
+    UserProfileView.as_view(),
+    name="account-profile",
     ),
 
     # DEVICE MANAGEMENT
