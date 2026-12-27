@@ -27,13 +27,6 @@ class User(AbstractUser):
         db_index=True
     )
 
-    phone_number = models.CharField(
-        max_length=20,
-        unique=True,
-        null=True,
-        blank=True
-    )
-
     gender = models.CharField(
         max_length=20,
         choices=Gender.choices,
@@ -46,10 +39,6 @@ class User(AbstractUser):
     )
 
     is_email_verified = models.BooleanField(
-        default=False
-    )
-
-    is_phone_verified = models.BooleanField(
         default=False
     )
 
@@ -86,7 +75,7 @@ class User(AbstractUser):
 
 class OTPVerification(models.Model):
     """
-    Handles email and phone OTP verification.
+    Handles email OTP verification.
     Only a hashed OTP should be stored.
     """
 
@@ -95,7 +84,6 @@ class OTPVerification(models.Model):
         LOGIN = "login", "Login"
         PASSWORD_RESET = "password_reset", "Password Reset"
         EMAIL_CHANGE = "email_change", "Email Change"
-        PHONE_CHANGE = "phone_change", "Phone Change"
 
     class Channel(models.TextChoices):
         EMAIL = "email", "Email"

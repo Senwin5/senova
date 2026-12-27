@@ -41,7 +41,6 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
             "id",
             "username",
             "email",
-            "phone_number",
             "gender",
             "date_of_birth",
             "password",
@@ -74,18 +73,6 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
 
         return value
 
-    def validate_phone_number(self, value):
-        if not value:
-            return value
-
-        value = value.strip()
-
-        if User.objects.filter(phone_number=value).exists():
-            raise serializers.ValidationError(
-                "This phone number is already registered."
-            )
-
-        return value
 
     def validate(self, attrs):
         password = attrs.get("password")
@@ -317,11 +304,9 @@ class UserProfileSerializer(serializers.ModelSerializer):
             "id",
             "username",
             "email",
-            "phone_number",
             "gender",
             "date_of_birth",
             "is_email_verified",
-            "is_phone_verified",
             "created_at",
         )
 

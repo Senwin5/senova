@@ -11,7 +11,6 @@ class UserAdmin(BaseUserAdmin):
     list_display = (
         "email",
         "username",
-        "phone_number",
         "gender",
         "is_email_verified",
         "is_active",
@@ -22,7 +21,6 @@ class UserAdmin(BaseUserAdmin):
     list_filter = (
         "gender",
         "is_email_verified",
-        "is_phone_verified",
         "is_active",
         "is_banned",
         "is_staff",
@@ -32,7 +30,6 @@ class UserAdmin(BaseUserAdmin):
     search_fields = (
         "email",
         "username",
-        "phone_number",
     )
 
     ordering = ("-date_joined",)
@@ -57,7 +54,6 @@ class UserAdmin(BaseUserAdmin):
 
         ("Personal Information", {
             "fields": (
-                "phone_number",
                 "gender",
                 "date_of_birth",
             )
@@ -66,7 +62,6 @@ class UserAdmin(BaseUserAdmin):
         ("Verification", {
             "fields": (
                 "is_email_verified",
-                "is_phone_verified",
             )
         }),
 
@@ -104,7 +99,6 @@ class UserAdmin(BaseUserAdmin):
             "fields": (
                 "username",
                 "email",
-                "phone_number",
                 "password1",
                 "password2",
                 "is_staff",
