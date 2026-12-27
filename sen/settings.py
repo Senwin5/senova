@@ -29,9 +29,9 @@ DEBUG = True
 
 ALLOWED_HOSTS = [
     "www.senova.com.ng",
+    "api.senova.com.ng",
     "senova.com.ng",
     "senovaback-production.up.railway.app",
-    ".up.railway.app",
     "127.0.0.1",
     "localhost"
 ]
