@@ -164,7 +164,7 @@ USE_TZ = True
 
 # RESEND EMAIL CONFIGURATION
 
-EMAIL_BACKEND = "accounts.email_backend.ResendEmailBackend"
+EMAIL_BACKEND = "accounts.resend_email_backend.ResendEmailBackend"
 
 RESEND_API_KEY = os.getenv("RESEND_API_KEY")
 
