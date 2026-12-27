@@ -27,13 +27,13 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
+
 ALLOWED_HOSTS = [
-    "www.senova.com.ng",
-    "api.senova.com.ng",
-    "senova.com.ng",
-    "senovaback-production.up.railway.app",
-    "127.0.0.1",
-    "localhost"
+    'senova-production.up.railway.app',
+    'www.senova.com.ng',
+    'senova.com.ng',
+    'localhost',
+    '127.0.0.1',
 ]
 
 CSRF_TRUSTED_ORIGINS = [
