@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}Support | Senova{% endblock %}
+
+{% block content %}
+
+<section class="bg-primary text-white py-5">
+    <div class="container text-center py-5">
+        <h1 class="display-4 fw-bold">How Can We Help?</h1>
+        <p class="lead">
+            The Senova support team is here to help you.
+        </p>
+    </div>
+</section>
+
+<section class="container py-5">
+    <div class="row g-4">
+
+        <div class="col-md-6">
+            <div class="card h-100 border-0 shadow-sm p-4">
+                <h4 class="fw-bold">Account Support</h4>
+                <p>
+                    Get help with registration, login problems, account
+                    settings and profile management.
+                </p>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card h-100 border-0 shadow-sm p-4">
+                <h4 class="fw-bold">Safety and Security</h4>
+                <p>
+                    Learn how to report suspicious accounts, block users
+                    and protect your personal information.
+                </p>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card h-100 border-0 shadow-sm p-4">
+                <h4 class="fw-bold">Payments and Coins</h4>
+                <p>
+                    Find assistance with purchases, coin balances,
+                    subscriptions and payment-related concerns.
+                </p>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card h-100 border-0 shadow-sm p-4">
+                <h4 class="fw-bold">Technical Issues</h4>
+                <p>
+                    Report application errors, performance issues,
+                    messaging problems or other technical difficulties.
+                </p>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+<section class="bg-light py-5">
+    <div class="container text-center">
+        <h2 class="fw-bold">Still Need Help?</h2>
+        <p class="text-muted">
+            Contact our team and explain the issue you are experiencing.
+        </p>
+        <a href="{% url 'senova_website:contact' %}" class="btn btn-primary btn-lg">
+            Contact Support
+        </a>
+    </div>
+</section>
+
+{% endblock %}

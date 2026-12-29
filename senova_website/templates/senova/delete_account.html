@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete Account | Senova{% endblock %}
+
+{% block content %}
+
+<section class="bg-danger text-white py-5">
+    <div class="container text-center py-5">
+        <h1 class="display-4 fw-bold">Delete Your Account</h1>
+        <p class="lead">
+            Information about requesting deletion of your Senova account.
+        </p>
+    </div>
+</section>
+
+<section class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+
+            <div class="alert alert-warning">
+                <strong>Please note:</strong>
+                Account deletion may permanently remove your profile
+                and associated information. Review the details before
+                submitting a request.
+            </div>
+
+            <h2 class="fw-bold">How to Delete Your Account</h2>
+
+            <p>
+                If you no longer wish to use Senova, you can request
+                deletion of your account.
+            </p>
+
+            <ol class="mb-4">
+                <li class="mb-2">
+                    Open the Senova application.
+                </li>
+                <li class="mb-2">
+                    Sign in to the account you want to delete.
+                </li>
+                <li class="mb-2">
+                    Open your account or profile settings.
+                </li>
+                <li class="mb-2">
+                    Locate the account deletion option, if available.
+                </li>
+                <li class="mb-2">
+                    Follow the instructions to submit your request.
+                </li>
+            </ol>
+
+            <h3 class="fw-bold mt-5">Request Account Deletion</h3>
+
+            <p>
+                If you cannot access your account or need assistance,
+                contact the Senova team through our contact page.
+                Include the email address associated with your account
+                so we can identify the correct account.
+            </p>
+
+            <a href="{% url 'senova_website:contact' %}"
+               class="btn btn-danger btn-lg">
+                Contact Us About Account Deletion
+            </a>
+
+            <h3 class="fw-bold mt-5">What Happens After a Request?</h3>
+
+            <ul>
+                <li>Your request may need to be verified.</li>
+                <li>We will process eligible deletion requests.</li>
+                <li>
+                    Personal information will be deleted or anonymised
+                    where appropriate and legally permitted.
+                </li>
+                <li>
+                    Certain transaction, security or legal records may
+                    need to be retained for applicable legal periods.
+                </li>
+            </ul>
+
+            <h3 class="fw-bold mt-5">Important Information</h3>
+
+            <p>
+                Deleting your account may result in losing access to
+                your profile, connections, messages and other account
+                features. Any applicable subscription cancellation
+                should be handled separately through the relevant
+                app store or payment provider.
+            </p>
+
+            <p>
+                For more information about personal information and
+                how it is handled, read our
+                <a href="{% url 'senova_website:privacy' %}">Privacy Policy</a>.
+            </p>
+
+        </div>
+    </div>
+</section>
+
+{% endblock %}

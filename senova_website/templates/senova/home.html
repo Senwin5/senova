@@ -1,0 +1,213 @@
+
+{% extends 'base.html' %}
+
+{% block title %}SENOVA | Discover. Connect. Belong.{% endblock %}
+
+{% block content %}
+
+<!-- HERO SECTION -->
+<section class="py-5 text-white"
+         style="background-color: #240052;">
+
+    <div class="container py-5">
+
+        <div class="row align-items-center g-5">
+
+            <div class="col-lg-6">
+
+                <span class="badge bg-light text-dark rounded-pill px-3 py-2 mb-4">
+                    Welcome to Senova
+                </span>
+
+                <h1 class="display-3 fw-bold mb-4">
+                    Discover.<br>
+                    Connect.<br>
+                    <span class="text-warning">Belong.</span>
+                </h1>
+
+                <p class="lead text-white-50 mb-4">
+                    Meaningful connections begin here.
+
+                    Discover amazing people, build genuine
+                    relationships and experience a new way
+                    to connect across Africa.
+                </p>
+
+                <div class="d-flex flex-wrap gap-3">
+
+                    <a href="{% url 'senova_website:about' %}"
+                       class="btn btn-light btn-lg rounded-pill px-4">
+                        Discover Senova
+                    </a>
+
+                    <a href="{% url 'senova_website:support' %}"
+                       class="btn btn-outline-light btn-lg rounded-pill px-4">
+                        Learn More
+                    </a>
+
+                </div>
+
+            </div>
+
+            <div class="col-lg-6 text-center">
+
+                <div class="bg-white bg-opacity-10 rounded-4 p-4">
+
+                    <i class="bi bi-people-fill display-1 text-warning"></i>
+
+                    <h2 class="fw-bold mt-4">
+                        Connections Without Borders
+                    </h2>
+
+                    <p class="text-white-50">
+                        One platform. Different cultures.
+                        Endless possibilities.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- ABOUT SECTION -->
+<section class="py-5 bg-white">
+
+    <div class="container py-4 text-center">
+
+        <span class="text-uppercase fw-bold"
+              style="color: #5420A8;">
+            About Senova
+        </span>
+
+        <h2 class="display-5 fw-bold mt-3">
+            More Than Just Connections
+        </h2>
+
+        <p class="lead text-secondary mx-auto mt-3">
+            Senova is a social connection platform designed
+            to help people discover one another, build
+            meaningful relationships and create memorable
+            experiences.
+        </p>
+
+        <a href="{% url 'senova_website:about' %}"
+           class="btn text-white rounded-pill px-4 mt-3"
+           style="background-color: #5420A8;">
+            Learn About Us
+        </a>
+
+    </div>
+
+</section>
+
+
+<!-- FEATURES -->
+<section class="py-5 bg-light">
+
+    <div class="container py-4">
+
+        <div class="text-center mb-5">
+
+            <h2 class="fw-bold display-5">
+                Experience Senova
+            </h2>
+
+            <p class="text-secondary">
+                Everything you need to build meaningful connections.
+            </p>
+
+        </div>
+
+        <div class="row g-4">
+
+            <div class="col-md-4">
+
+                <div class="card border-0 shadow-sm h-100 p-4">
+
+                    <i class="bi bi-compass display-4 mb-3"
+                       style="color: #5420A8;"></i>
+
+                    <h4 class="fw-bold">Discover People</h4>
+
+                    <p class="text-secondary">
+                        Meet interesting people and discover
+                        profiles that match your interests.
+                    </p>
+
+                </div>
+
+            </div>
+
+            <div class="col-md-4">
+
+                <div class="card border-0 shadow-sm h-100 p-4">
+
+                    <i class="bi bi-chat-heart display-4 mb-3"
+                       style="color: #5420A8;"></i>
+
+                    <h4 class="fw-bold">Meaningful Chats</h4>
+
+                    <p class="text-secondary">
+                        Start conversations and build genuine
+                        connections with other people.
+                    </p>
+
+                </div>
+
+            </div>
+
+            <div class="col-md-4">
+
+                <div class="card border-0 shadow-sm h-100 p-4">
+
+                    <i class="bi bi-shield-check display-4 mb-3"
+                       style="color: #5420A8;"></i>
+
+                    <h4 class="fw-bold">Connect Safely</h4>
+
+                    <p class="text-secondary">
+                        Enjoy a platform that values
+                        respect, privacy and user safety.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- CALL TO ACTION -->
+<section class="py-5 text-white text-center"
+         style="background-color: #5420A8;">
+
+    <div class="container py-4">
+
+        <h2 class="display-5 fw-bold">
+            Your Next Connection Starts Here.
+        </h2>
+
+        <p class="lead text-white-50 mt-3">
+            Be part of the Senova experience.
+        </p>
+
+        <a href="{% url 'senova_website:contact' %}"
+           class="btn btn-light btn-lg rounded-pill px-5 mt-3">
+            Get in Touch
+        </a>
+
+    </div>
+
+</section>
+
+{% endblock %}

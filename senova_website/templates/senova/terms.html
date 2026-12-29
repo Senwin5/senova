@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+
+{% block title %}Terms and Conditions | Senova{% endblock %}
+
+{% block content %}
+
+<section class="bg-primary text-white py-5">
+    <div class="container text-center py-5">
+        <h1 class="display-4 fw-bold">Terms and Conditions</h1>
+        <p class="lead">Please read these terms before using Senova.</p>
+    </div>
+</section>
+
+<section class="container py-5">
+    <p class="text-muted">Last updated: 29 December 2026</p>
+
+    <h3 class="fw-bold mt-4">1. Acceptance of Terms</h3>
+    <p>
+        By accessing or using Senova, you agree to these Terms and
+        Conditions. If you do not agree, you should not use the platform.
+    </p>
+
+    <h3 class="fw-bold mt-4">2. Eligibility</h3>
+    <p>
+        You must meet the minimum age requirement applicable to your
+        location and be legally permitted to use the platform.
+        Senova is intended for adults aged 18 and above.
+    </p>
+
+    <h3 class="fw-bold mt-4">3. User Accounts</h3>
+    <p>
+        You are responsible for maintaining the confidentiality of your
+        account credentials and for activities carried out through
+        your account.
+    </p>
+    <p>
+        You agree to provide accurate information and keep your account
+        details reasonably up to date.
+    </p>
+
+    <h3 class="fw-bold mt-4">4. Acceptable Use</h3>
+    <p>You agree not to:</p>
+    <ul>
+        <li>Harass, threaten or abuse other users.</li>
+        <li>Impersonate another person.</li>
+        <li>Use the platform for fraud or illegal activities.</li>
+        <li>Share harmful, misleading or prohibited content.</li>
+        <li>Attempt to compromise the platform or other users' accounts.</li>
+        <li>Use Senova to spam or deceive other users.</li>
+    </ul>
+
+    <h3 class="fw-bold mt-4">5. User Content</h3>
+    <p>
+        You are responsible for content you upload, share or send through
+        Senova. You must have the necessary rights to share that content.
+        You grant Senova permission to host and display your content
+        as necessary to operate the service.
+    </p>
+
+    <h3 class="fw-bold mt-4">6. Payments and Digital Purchases</h3>
+    <p>
+        Certain Senova features may require payment, including subscriptions
+        and digital items. Prices, available payment methods and purchase
+        conditions may vary by country.
+    </p>
+    <p>
+        Purchases made through Google Play are subject to applicable
+        Google Play payment terms and policies. Refunds are handled
+        according to the applicable store policies and legal requirements.
+    </p>
+
+    <h3 class="fw-bold mt-4">7. Account Suspension and Termination</h3>
+    <p>
+        Senova may restrict, suspend or terminate accounts that violate
+        these terms, threaten user safety or misuse the platform.
+    </p>
+
+    <h3 class="fw-bold mt-4">8. Privacy</h3>
+    <p>
+        Your use of Senova is also governed by our
+        <a href="{% url 'senova:privacy' %}">Privacy Policy</a>.
+    </p>
+
+    <h3 class="fw-bold mt-4">9. Disclaimer</h3>
+    <p>
+        Senova is provided subject to applicable law. We do not guarantee
+        that every user profile or statement made by another user is
+        accurate, and users should exercise reasonable caution when
+        communicating or meeting others.
+    </p>
+
+    <h3 class="fw-bold mt-4">10. Changes to These Terms</h3>
+    <p>
+        We may update these terms when necessary. Updated terms will be
+        published on this page.
+    </p>
+
+    <h3 class="fw-bold mt-4">11. Contact</h3>
+    <p>
+        For questions about these terms, please visit our
+        <a href="{% url 'senova:contact' %}">Contact Page</a>.
+    </p>
+</section>
+
+{% endblock %}

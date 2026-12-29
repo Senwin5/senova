@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+
+{% block title %}Privacy Policy | Senova{% endblock %}
+
+{% block content %}
+
+<section class="bg-primary text-white py-5">
+    <div class="container text-center py-5">
+        <h1 class="display-4 fw-bold">Privacy Policy</h1>
+        <p class="lead">Your privacy and trust matter to us.</p>
+    </div>
+</section>
+
+<section class="container py-5">
+    <p class="text-muted">Last updated: 29 December 2026</p>
+
+    <h3 class="fw-bold mt-4">1. Introduction</h3>
+    <p>
+        This Privacy Policy explains how Senova collects, uses, stores
+        and protects information when you use our platform.
+    </p>
+
+    <h3 class="fw-bold mt-4">2. Information We Collect</h3>
+    <p>Depending on how you use Senova, we may collect:</p>
+    <ul>
+        <li>Account information, such as your name and email address.</li>
+        <li>Profile information and photographs you choose to provide.</li>
+        <li>Messages and other content you submit through the platform.</li>
+        <li>Device information and technical diagnostic data.</li>
+        <li>Usage information, such as features you access.</li>
+        <li>Purchase and subscription records.</li>
+        <li>Location information, where you grant permission and use features that require it.</li>
+    </ul>
+
+    <h3 class="fw-bold mt-4">3. How We Use Information</h3>
+    <p>We may use collected information to:</p>
+    <ul>
+        <li>Create and manage user accounts.</li>
+        <li>Provide messaging and connection features.</li>
+        <li>Improve platform performance and user experience.</li>
+        <li>Protect users and investigate reports of abuse.</li>
+        <li>Process purchases and maintain transaction records.</li>
+        <li>Communicate important service updates.</li>
+        <li>Meet legal and regulatory obligations.</li>
+    </ul>
+
+    <h3 class="fw-bold mt-4">4. Sharing of Information</h3>
+    <p>
+        We do not sell your personal information. We may share information
+        with service providers who help us operate Senova, payment
+        processors, relevant authorities where legally required, or
+        other parties when necessary to protect users and our services.
+    </p>
+
+    <h3 class="fw-bold mt-4">5. Data Security</h3>
+    <p>
+        We use reasonable technical and organisational measures to protect
+        information. However, no online system can be guaranteed to be
+        completely secure.
+    </p>
+
+    <h3 class="fw-bold mt-4">6. Data Retention</h3>
+    <p>
+        We retain information for as long as reasonably necessary to
+        provide our services, meet legal obligations, resolve disputes
+        and enforce our agreements.
+    </p>
+
+    <h3 class="fw-bold mt-4">7. Your Privacy Rights</h3>
+    <p>
+        Depending on applicable law, you may have rights to access,
+        correct, request deletion of or object to certain uses of
+        your personal information.
+    </p>
+
+    <h3 class="fw-bold mt-4">8. Account Deletion</h3>
+    <p>
+        You can request deletion of your Senova account and associated
+        personal information through our
+        <a href="{% url 'senova:delete' %}">Account Deletion Page</a>.
+        Some information may need to be retained where required by law
+        or for legitimate security and record-keeping purposes.
+    </p>
+
+    <h3 class="fw-bold mt-4">9. Children's Privacy</h3>
+    <p>
+        Senova is intended for adults aged 18 and above. We do not
+        knowingly permit children to create accounts.
+    </p>
+
+    <h3 class="fw-bold mt-4">10. Changes to This Policy</h3>
+    <p>
+        We may update this Privacy Policy from time to time. Changes
+        will be published on this page.
+    </p>
+
+    <h3 class="fw-bold mt-4">11. Contact Us</h3>
+    <p>
+        For privacy-related questions or requests, please use our
+        <a href="{% url 'senova:contact' %}">Contact Page</a>.
+    </p>
+</section>
+
+{% endblock %}

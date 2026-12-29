@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+
+{% block title %}Frequently Asked Questions | Senova{% endblock %}
+
+{% block content %}
+
+<section class="bg-primary text-white py-5">
+    <div class="container text-center py-5">
+        <h1 class="display-4 fw-bold">Frequently Asked Questions</h1>
+        <p class="lead">Find answers to common questions about Senova.</p>
+    </div>
+</section>
+
+<section class="container py-5">
+    <div class="accordion" id="faqAccordion">
+
+        <div class="accordion-item">
+            <h2 class="accordion-header">
+                <button class="accordion-button" type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#faq1">
+                    What is Senova?
+                </button>
+            </h2>
+            <div id="faq1" class="accordion-collapse collapse show"
+                 data-bs-parent="#faqAccordion">
+                <div class="accordion-body">
+                    Senova is a social connection platform that helps
+                    people discover and build meaningful relationships
+                    across Africa.
+                </div>
+            </div>
+        </div>
+
+        <div class="accordion-item">
+            <h2 class="accordion-header">
+                <button class="accordion-button collapsed" type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#faq2">
+                    Who can use Senova?
+                </button>
+            </h2>
+            <div id="faq2" class="accordion-collapse collapse"
+                 data-bs-parent="#faqAccordion">
+                <div class="accordion-body">
+                    Senova is intended for adults aged 18 and above,
+                    subject to the laws applicable in their location.
+                </div>
+            </div>
+        </div>
+
+        <div class="accordion-item">
+            <h2 class="accordion-header">
+                <button class="accordion-button collapsed" type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#faq3">
+                    Is Senova available across Africa?
+                </button>
+            </h2>
+            <div id="faq3" class="accordion-collapse collapse"
+                 data-bs-parent="#faqAccordion">
+                <div class="accordion-body">
+                    Senova is being developed with an Africa-wide audience
+                    in mind. Availability may depend on supported countries
+                    and platform distribution.
+                </div>
+            </div>
+        </div>
+
+        <div class="accordion-item">
+            <h2 class="accordion-header">
+                <button class="accordion-button collapsed" type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#faq4">
+                    Is Senova free?
+                </button>
+            </h2>
+            <div id="faq4" class="accordion-collapse collapse"
+                 data-bs-parent="#faqAccordion">
+                <div class="accordion-body">
+                    Senova may offer free features alongside optional
+                    paid features, subscriptions or digital purchases.
+                </div>
+            </div>
+        </div>
+
+        <div class="accordion-item">
+            <h2 class="accordion-header">
+                <button class="accordion-button collapsed" type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#faq5">
+                    How do I report a user?
+                </button>
+            </h2>
+            <div id="faq5" class="accordion-collapse collapse"
+                 data-bs-parent="#faqAccordion">
+                <div class="accordion-body">
+                    Use the reporting feature available in the app to
+                    report inappropriate behaviour or suspicious accounts.
+                </div>
+            </div>
+        </div>
+
+        <div class="accordion-item">
+            <h2 class="accordion-header">
+                <button class="accordion-button collapsed" type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#faq6">
+                    How do I delete my account?
+                </button>
+            </h2>
+            <div id="faq6" class="accordion-collapse collapse"
+                 data-bs-parent="#faqAccordion">
+                <div class="accordion-body">
+                    Visit our
+                    <a href="{% url 'senova_website:delete' %}">account deletion page</a>
+                    for instructions and the deletion request process.
+                </div>
+            </div>
+        </div>
+
+        <div class="accordion-item">
+            <h2 class="accordion-header">
+                <button class="accordion-button collapsed" type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#faq7">
+                    How can I contact support?
+                </button>
+            </h2>
+            <div id="faq7" class="accordion-collapse collapse"
+                 data-bs-parent="#faqAccordion">
+                <div class="accordion-body">
+                    Visit our
+                    <a href="{% url 'senova_website:contact' %}">Contact Page</a>
+                    to send a message to the Senova team.
+                </div>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+{% endblock %}

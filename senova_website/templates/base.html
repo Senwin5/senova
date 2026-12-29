@@ -1,0 +1,175 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}SENOVA | Discover. People.{% endblock %}</title>
+
+    <meta name="description" content="{% block description %}Senova brings people across Africa closer through meaningful connections.{% endblock %}">
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+    <!-- NAVBAR -->
+    <nav class="navbar navbar-expand-lg navbar-dark sticky-top"
+         style="background-color: #240052;">
+
+        <div class="container">
+
+            <a class="navbar-brand fw-bold fs-3"
+               href="{% url 'senova_website:home' %}">
+                SENOVA
+            </a>
+
+            <button class="navbar-toggler" type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#senovaNavbar">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="senovaNavbar">
+
+                <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-3">
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'senova_website:home' %}">Home</a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'senova_website:about' %}">About Senova</a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'senova_website:support' %}">Support</a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'senova_website:contact' %}">Contact</a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a href="#" class="btn btn-light rounded-pill px-4 fw-semibold">
+                            Get Senova
+                        </a>
+                    </li>
+
+                </ul>
+
+            </div>
+        </div>
+    </nav>
+
+    <!-- PAGE CONTENT -->
+    <main>
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="text-white pt-5 pb-3"
+            style="background-color: #240052;">
+
+        <div class="container">
+
+            <div class="row g-4">
+
+                <div class="col-lg-4">
+
+                    <h3 class="fw-bold">SENOVA</h3>
+
+                    <p class="text-white-50">
+                        Discover. Connect. Belong.
+
+                        Bringing people across Africa closer,
+                        one meaningful connection at a time.
+                    </p>
+
+                </div>
+
+                <div class="col-6 col-lg-2">
+
+                    <h6 class="fw-bold mb-3">Quick Links</h6>
+
+                    <ul class="list-unstyled">
+
+                        <li class="mb-2">
+                            <a href="{% url 'senova_website:home' %}" class="text-white-50 text-decoration-none">Home</a>
+                        </li>
+
+                        <li class="mb-2">
+                            <a href="{% url 'senova_website:about' %}" class="text-white-50 text-decoration-none">About Senova</a>
+                        </li>
+
+                        <li class="mb-2">
+                            <a href="{% url 'senova_website:support' %}" class="text-white-50 text-decoration-none">Support</a>
+                        </li>
+
+                        <li class="mb-2">
+                            <a href="{% url 'senova_website:contact' %}" class="text-white-50 text-decoration-none">Contact</a>
+                        </li>
+
+                    </ul>
+
+                </div>
+
+                <div class="col-6 col-lg-3">
+
+                    <h6 class="fw-bold mb-3">Legal & Help</h6>
+
+                    <ul class="list-unstyled">
+
+                        <li class="mb-2">
+                            <a href="{% url 'senova_website:terms' %}" class="text-white-50 text-decoration-none">Terms & Conditions</a>
+                        </li>
+
+                        <li class="mb-2">
+                            <a href="{% url 'senova_website:privacy' %}" class="text-white-50 text-decoration-none">Privacy Policy</a>
+                        </li>
+
+                        <li class="mb-2">
+                            <a href="{% url 'senova_website:faq' %}" class="text-white-50 text-decoration-none">FAQ</a>
+                        </li>
+
+                        <li class="mb-2">
+                            <a href="{% url 'senova_website:delete' %}" class="text-white-50 text-decoration-none">Delete Account</a>
+                        </li>
+
+                    </ul>
+
+                </div>
+
+                <div class="col-lg-3">
+
+                    <h6 class="fw-bold mb-3">Stay Connected</h6>
+
+                    <p class="text-white-50">
+                        Join Senova and discover meaningful connections.
+                    </p>
+
+                </div>
+
+            </div>
+
+            <hr class="border-secondary">
+
+            <div class="text-center text-white-50 small">
+                &copy; {% now "Y" %} SENOVA. All rights reserved.
+            </div>
+
+        </div>
+
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>
