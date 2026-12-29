@@ -935,12 +935,14 @@ class BlueprintQuestionListView(generics.ListAPIView):
 
     serializer_class = BlueprintQuestionSerializer
 
-    queryset = BlueprintQuestion.objects.filter(
-        is_active=True
-    ).order_by(
-        "category",
-        "display_order"
-    )
+    def get_queryset(self):
+
+        return BlueprintQuestion.objects.filter(
+            is_active=True
+        ).order_by(
+            "category",
+            "display_order"
+        )
 
 
 # ============================================================
