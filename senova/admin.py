@@ -825,3 +825,61 @@ class VerificationRequestAdmin(admin.ModelAdmin):
     )
 
     date_hierarchy = "created_at"
+
+
+
+from .models import (
+    BlueprintQuestion,
+    ConnectionBlueprint,
+    BlueprintAnswer,
+    BlueprintCompatibility,
+)
+
+
+@admin.register(BlueprintQuestion)
+class BlueprintQuestionAdmin(admin.ModelAdmin):
+    list_display = (
+        "question",
+        "category",
+        "answer_type",
+        "is_required",
+        "is_active",
+        "display_order",
+    )
+
+    list_filter = ("category", "answer_type", "is_active")
+
+    search_fields = ("question", "key")
+
+    ordering = ("category", "display_order")
+
+
+@admin.register(ConnectionBlueprint)
+class ConnectionBlueprintAdmin(admin.ModelAdmin):
+    list_display = (
+        "profile",
+        "is_completed",
+        "completed_at",
+        "updated_at",
+    )
+
+    list_filter = ("is_completed",)
+    search_fields = ("profile__display_name",)
+
+
+@admin.register(BlueprintAnswer)
+class BlueprintAnswerAdmin(admin.ModelAdmin):
+    list_display = ("blueprint", "question", "updated_at")
+    search_fields = ("question__key", "blueprint__profile__display_name")
+
+
+@admin.register(BlueprintCompatibility)
+class BlueprintCompatibilityAdmin(admin.ModelAdmin):
+    list_display = (
+        "profile_one",
+        "profile_two",
+        "score",
+        "calculated_at",
+    )
+
+    ordering = ("-score",)

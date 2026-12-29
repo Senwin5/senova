@@ -2,6 +2,9 @@
 from django.urls import path
 
 from .views import (
+    BlueprintCompatibilityView,
+    BlueprintQuestionListView,
+    ConnectionBlueprintView,
     MyProfileView,
     DatingPreferenceView,
     ProfileDiscoveryView,
@@ -134,5 +137,26 @@ urlpatterns = [
         NotificationListView.as_view(),
         name="notification-list"
     ),
+
+
+    path(
+        "blueprint/questions/",
+        BlueprintQuestionListView.as_view(),
+        name="blueprint-questions"
+    ),
+
+    path(
+        "blueprint/me/",
+        ConnectionBlueprintView.as_view(),
+        name="blueprint-me"
+    ),
+
+    path(
+        "blueprint/compatibility/<uuid:profile_id>/",
+        BlueprintCompatibilityView.as_view(),
+        name="blueprint-compatibility"
+    ),
+
+
 
 ]

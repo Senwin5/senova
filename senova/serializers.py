@@ -5,6 +5,10 @@ from rest_framework import serializers
 
 from .models import (
     Block,
+    BlueprintAnswer,
+    BlueprintCompatibility,
+    BlueprintQuestion,
+    ConnectionBlueprint,
     Profile,
     ProfilePhoto,
     Interest,
@@ -335,6 +339,7 @@ class MatchSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+
 # ============================================================
 # REPORTS
 # ============================================================
@@ -347,7 +352,6 @@ class ReportSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Report
-
         fields = [
             "id",
             "reported_profile",
@@ -356,7 +360,6 @@ class ReportSerializer(serializers.ModelSerializer):
             "status",
             "created_at",
         ]
-
         read_only_fields = [
             "id",
             "reported_profile",
@@ -365,7 +368,6 @@ class ReportSerializer(serializers.ModelSerializer):
         ]
 
     def validate_reason(self, value):
-
         valid_reasons = {
             choice[0]
             for choice in Report.Reason.choices
@@ -378,53 +380,6 @@ class ReportSerializer(serializers.ModelSerializer):
 
         return value
 
-
-
-class MatchSerializer(serializers.ModelSerializer):
-
-    user_one = ProfileSerializer(read_only=True)
-    user_two = ProfileSerializer(read_only=True)
-
-    class Meta:
-        model = Match
-        fields = [
-            "id",
-            "user_one",
-            "user_two",
-            "is_active",
-            "matched_at",
-            "unmatched_at",
-        ]
-
-
-
-# ============================================================
-# NOTIFICATIONS
-# ============================================================
-
-class NotificationSerializer(serializers.ModelSerializer):
-
-    actor = ProfileSerializer(read_only=True)
-
-    related_match = serializers.PrimaryKeyRelatedField(
-        read_only=True
-    )
-
-    class Meta:
-        model = Notification
-
-        fields = [
-            "id",
-            "actor",
-            "notification_type",
-            "title",
-            "message",
-            "is_read",
-            "related_match",
-            "created_at",
-        ]
-
-        read_only_fields = fields
 
 
 
@@ -458,54 +413,149 @@ class BlockSerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "created_at"]
 
 
-class ReportSerializer(serializers.ModelSerializer):
 
-    class Meta:
-        model = Report
-        fields = [
-            "id",
-            "reported_profile",
-            "reason",
-            "description",
-            "status",
-            "created_at",
-        ]
 
-        read_only_fields = [
-            "id",
-            "status",
-            "created_at",
-        ]
 
-    def validate_reported_profile(self, value):
-        request = self.context["request"]
 
-        reporter = Profile.objects.get(user=request.user)
-
-        if reporter.id == value.id:
-            raise serializers.ValidationError(
-                "You cannot report your own profile."
-            )
-
-        return value
-
+# ============================================================
+# NOTIFICATIONS
+# ============================================================
 
 class NotificationSerializer(serializers.ModelSerializer):
 
     actor = ProfileSerializer(read_only=True)
 
+    related_match = serializers.PrimaryKeyRelatedField(
+        read_only=True
+    )
+
     class Meta:
         model = Notification
         fields = [
             "id",
+            "actor",
             "notification_type",
             "title",
             "message",
-            "actor",
-            "related_match",
             "is_read",
+            "related_match",
             "created_at",
         ]
-
         read_only_fields = fields
 
+
+# ============================================================
+# CONNECTION BLUEPRINT SERIALIZERS
+# ============================================================
+
+class BlueprintQuestionSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = BlueprintQuestion
+        fields = [
+            "id",
+            "key",
+            "category",
+            "question",
+            "answer_type",
+            "options",
+            "is_required",
+            "display_order",
+        ]
+        read_only_fields = fields
+
+
+class BlueprintAnswerSerializer(serializers.ModelSerializer):
+
+    question = BlueprintQuestionSerializer(read_only=True)
+
+    class Meta:
+        model = BlueprintAnswer
+        fields = [
+            "id",
+            "question",
+            "answer",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = fields
+
+
+class ConnectionBlueprintSerializer(serializers.ModelSerializer):
+
+    answers = BlueprintAnswerSerializer(
+        many=True,
+        read_only=True
+    )
+
+    total_questions = serializers.SerializerMethodField()
+    answered_questions = serializers.SerializerMethodField()
+    completion_percentage = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ConnectionBlueprint
+        fields = [
+            "id",
+            "is_completed",
+            "completed_at",
+            "total_questions",
+            "answered_questions",
+            "completion_percentage",
+            "answers",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = fields
+
+    def get_total_questions(self, obj):
+        return BlueprintQuestion.objects.filter(
+            is_active=True,
+            is_required=True
+        ).count()
+
+    def get_answered_questions(self, obj):
+        required_ids = BlueprintQuestion.objects.filter(
+            is_active=True,
+            is_required=True
+        ).values_list("id", flat=True)
+
+        return obj.answers.filter(
+            question_id__in=required_ids
+        ).count()
+
+    def get_completion_percentage(self, obj):
+        total = self.get_total_questions(obj)
+
+        if total == 0:
+            return 100
+
+        answered = self.get_answered_questions(obj)
+
+        return round((answered / total) * 100)
+
+
+class BlueprintCompatibilitySerializer(serializers.ModelSerializer):
+
+    profile_one_name = serializers.CharField(
+        source="profile_one.display_name",
+        read_only=True
+    )
+
+    profile_two_name = serializers.CharField(
+        source="profile_two.display_name",
+        read_only=True
+    )
+
+    class Meta:
+        model = BlueprintCompatibility
+        fields = [
+            "id",
+            "profile_one",
+            "profile_two",
+            "profile_one_name",
+            "profile_two_name",
+            "score",
+            "breakdown",
+            "calculated_at",
+        ]
+        read_only_fields = fields

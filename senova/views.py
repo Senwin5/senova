@@ -14,8 +14,13 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.pagination import LimitOffsetPagination
 
+from senova.blueprint_services import calculate_compatibility
+
 from .models import (
     Block,
+    BlueprintAnswer,
+    BlueprintQuestion,
+    ConnectionBlueprint,
     Profile,
     ProfilePhoto,
     Interest,
@@ -29,6 +34,9 @@ from .models import (
 )
 
 from .serializers import (
+    BlueprintCompatibilitySerializer,
+    BlueprintQuestionSerializer,
+    ConnectionBlueprintSerializer,
     ProfileSerializer,
     ProfilePhotoSerializer,
     DatingPreferenceSerializer,
@@ -902,8 +910,6 @@ class NotificationListView(generics.ListAPIView):
             "actor__photos"
         )
 
-        # Optional:
-        # /notifications/?is_read=false
         is_read = self.request.query_params.get("is_read")
 
         if is_read is not None:
@@ -918,3 +924,410 @@ class NotificationListView(generics.ListAPIView):
         return queryset.order_by("-created_at")
 
 
+# ============================================================
+# CONNECTION BLUEPRINT QUESTIONS
+# GET /blueprint/questions/
+# ============================================================
+
+class BlueprintQuestionListView(generics.ListAPIView):
+
+    permission_classes = [IsAuthenticated]
+
+    serializer_class = BlueprintQuestionSerializer
+
+    queryset = BlueprintQuestion.objects.filter(
+        is_active=True
+    ).order_by(
+        "category",
+        "display_order"
+    )
+
+
+# ============================================================
+# MY CONNECTION BLUEPRINT
+# GET / POST /blueprint/me/
+# ============================================================
+
+class ConnectionBlueprintView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+
+        profile = get_my_profile(request.user)
+
+        blueprint, created = ConnectionBlueprint.objects.get_or_create(
+            profile=profile
+        )
+
+        serializer = ConnectionBlueprintSerializer(
+            blueprint
+        )
+
+        return Response(serializer.data)
+
+    def post(self, request):
+
+        profile = get_my_profile(request.user)
+
+        answers_data = request.data.get("answers")
+
+        if not isinstance(answers_data, list):
+
+            return Response(
+                {
+                    "error": (
+                        "answers must be a list of question answers."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        blueprint, created = ConnectionBlueprint.objects.get_or_create(
+            profile=profile
+        )
+
+        question_ids = []
+
+        for item in answers_data:
+
+            if not isinstance(item, dict):
+
+                return Response(
+                    {"error": "Each answer must be an object."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            question_id = item.get("question_id")
+
+            if not question_id:
+
+                return Response(
+                    {
+                        "error": (
+                            "Every answer must include question_id."
+                        )
+                    },
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            question_ids.append(str(question_id))
+
+        if len(question_ids) != len(set(question_ids)):
+
+            return Response(
+                {
+                    "error": (
+                        "Duplicate questions are not allowed "
+                        "in one submission."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        with transaction.atomic():
+
+            for item in answers_data:
+
+                question = BlueprintQuestion.objects.filter(
+                    id=item["question_id"],
+                    is_active=True
+                ).first()
+
+                if not question:
+
+                    return Response(
+                        {
+                            "error": (
+                                f"Invalid or inactive question: "
+                                f"{item['question_id']}"
+                            )
+                        },
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+
+                answer = item.get("answer")
+
+                if question.answer_type == BlueprintQuestion.AnswerType.SINGLE:
+
+                    if not isinstance(answer, str) or not answer.strip():
+
+                        return Response(
+                            {
+                                "error": (
+                                    f"Provide one valid answer "
+                                    f"for question {question.key}."
+                                )
+                            },
+                            status=status.HTTP_400_BAD_REQUEST
+                        )
+
+                    if answer not in self.get_option_values(question):
+
+                        return Response(
+                            {
+                                "error": (
+                                    f"Invalid option for "
+                                    f"question {question.key}."
+                                )
+                            },
+                            status=status.HTTP_400_BAD_REQUEST
+                        )
+
+                elif question.answer_type == BlueprintQuestion.AnswerType.MULTIPLE:
+
+                    if (
+                        not isinstance(answer, list)
+                        or not all(
+                            isinstance(value, str)
+                            for value in answer
+                        )
+                    ):
+
+                        return Response(
+                            {
+                                "error": (
+                                    f"Provide a list of answers "
+                                    f"for question {question.key}."
+                                )
+                            },
+                            status=status.HTTP_400_BAD_REQUEST
+                        )
+
+                    if len(answer) != len(set(answer)):
+
+                        return Response(
+                            {
+                                "error": (
+                                    f"Duplicate options are not allowed "
+                                    f"for question {question.key}."
+                                )
+                            },
+                            status=status.HTTP_400_BAD_REQUEST
+                        )
+
+                    valid_options = set(
+                        self.get_option_values(question)
+                    )
+
+                    if not set(answer).issubset(valid_options):
+
+                        return Response(
+                            {
+                                "error": (
+                                    f"One or more invalid options "
+                                    f"for question {question.key}."
+                                )
+                            },
+                            status=status.HTTP_400_BAD_REQUEST
+                        )
+
+                elif question.answer_type == BlueprintQuestion.AnswerType.TEXT:
+
+                    if not isinstance(answer, str) or not answer.strip():
+
+                        return Response(
+                            {
+                                "error": (
+                                    f"Provide a text answer "
+                                    f"for question {question.key}."
+                                )
+                            },
+                            status=status.HTTP_400_BAD_REQUEST
+                        )
+
+                    answer = answer.strip()
+
+                    if len(answer) > 2000:
+
+                        return Response(
+                            {
+                                "error": (
+                                    f"Answer for {question.key} "
+                                    "cannot exceed 2000 characters."
+                                )
+                            },
+                            status=status.HTTP_400_BAD_REQUEST
+                        )
+
+                BlueprintAnswer.objects.update_or_create(
+                    blueprint=blueprint,
+                    question=question,
+                    defaults={
+                        "answer": answer
+                    }
+                )
+
+            # Check completion using all active required questions.
+            required_questions = BlueprintQuestion.objects.filter(
+                is_active=True,
+                is_required=True
+            )
+
+            answered_ids = set(
+                blueprint.answers.filter(
+                    question__in=required_questions
+                ).values_list(
+                    "question_id",
+                    flat=True
+                )
+            )
+
+            required_ids = set(
+                required_questions.values_list(
+                    "id",
+                    flat=True
+                )
+            )
+
+            is_completed = required_ids.issubset(answered_ids)
+
+            blueprint.is_completed = is_completed
+
+            if is_completed:
+
+                if not blueprint.completed_at:
+                    blueprint.completed_at = timezone.now()
+
+            else:
+                blueprint.completed_at = None
+
+            blueprint.save(
+                update_fields=[
+                    "is_completed",
+                    "completed_at",
+                    "updated_at"
+                ]
+            )
+
+        return Response(
+            {
+                "message": "Blueprint answers saved successfully.",
+                "is_completed": blueprint.is_completed,
+                "blueprint": ConnectionBlueprintSerializer(
+                    blueprint
+                ).data
+            },
+            status=status.HTTP_200_OK
+        )
+
+    @staticmethod
+    def get_option_values(question):
+
+        options = question.options or []
+
+        values = []
+
+        for option in options:
+
+            if isinstance(option, str):
+                values.append(option)
+
+            elif isinstance(option, dict) and "value" in option:
+                values.append(str(option["value"]))
+
+        return values
+
+# ============================================================
+# CONNECTION BLUEPRINT COMPATIBILITY
+# GET /blueprint/compatibility/<profile_id>/
+# ============================================================
+
+class BlueprintCompatibilityView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, profile_id):
+
+        my_profile = get_my_profile(request.user)
+
+        target = get_object_or_404(
+            Profile,
+            id=profile_id,
+            is_visible=True
+        )
+
+        if target.id == my_profile.id:
+
+            return Response(
+                {
+                    "error": (
+                        "You cannot calculate compatibility "
+                        "with your own profile."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Do not expose compatibility across a block.
+        is_blocked = Block.objects.filter(
+            Q(blocker=my_profile, blocked=target) |
+            Q(blocker=target, blocked=my_profile)
+        ).exists()
+
+        if is_blocked:
+
+            return Response(
+                {"error": "This profile is unavailable."},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        my_blueprint = ConnectionBlueprint.objects.filter(
+            profile=my_profile,
+            is_completed=True
+        ).first()
+
+        target_blueprint = ConnectionBlueprint.objects.filter(
+            profile=target,
+            is_completed=True
+        ).first()
+
+        if not my_blueprint:
+
+            return Response(
+                {
+                    "error": (
+                        "Complete your Connection Blueprint "
+                        "before viewing compatibility."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if not target_blueprint:
+
+            return Response(
+                {
+                    "message": (
+                        "This person has not completed "
+                        "their Connection Blueprint yet."
+                    ),
+                    "is_available": False
+                },
+                status=status.HTTP_200_OK
+            )
+
+        compatibility = calculate_compatibility(
+            my_profile,
+            target
+        )
+
+        if compatibility is None:
+
+            return Response(
+                {
+                    "message": (
+                        "There are not enough comparable answers "
+                        "to calculate compatibility."
+                    ),
+                    "is_available": False
+                },
+                status=status.HTTP_200_OK
+            )
+
+        return Response({
+            "is_available": True,
+            "compatibility": BlueprintCompatibilitySerializer(
+                compatibility
+            ).data
+        })

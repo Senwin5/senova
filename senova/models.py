@@ -1295,4 +1295,216 @@ class Report(models.Model):
 
 
 
+# ============================================================
+# SENOVA CONNECTION BLUEPRINT
+# ============================================================
 
+class BlueprintQuestion(models.Model):
+    """
+    Questions used to understand a user's personality,
+    relationship expectations, values and lifestyle.
+    """
+
+    class Category(models.TextChoices):
+        PERSONALITY = "personality", "Personality"
+        RELATIONSHIP = "relationship", "Relationship Goals"
+        VALUES = "values", "Values and Expectations"
+        LIFESTYLE = "lifestyle", "Lifestyle"
+        COMMUNICATION = "communication", "Communication"
+        FUTURE = "future", "Future Expectations"
+
+    class AnswerType(models.TextChoices):
+        SINGLE = "single", "Single Choice"
+        MULTIPLE = "multiple", "Multiple Choice"
+        TEXT = "text", "Text Answer"
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    key = models.SlugField(
+        max_length=100,
+        unique=True
+    )
+
+    category = models.CharField(
+        max_length=30,
+        choices=Category.choices
+    )
+
+    question = models.CharField(max_length=500)
+
+    answer_type = models.CharField(
+        max_length=15,
+        choices=AnswerType.choices,
+        default=AnswerType.SINGLE
+    )
+
+    options = models.JSONField(
+        default=list,
+        blank=True
+    )
+
+    is_required = models.BooleanField(default=True)
+
+    is_active = models.BooleanField(default=True)
+
+    display_order = models.PositiveSmallIntegerField(default=0)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["category", "display_order"]
+
+    def __str__(self):
+        return f"{self.category}: {self.question}"
+
+
+class ConnectionBlueprint(models.Model):
+    """
+    Stores a user's Connection Blueprint progress.
+    """
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    profile = models.OneToOneField(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="connection_blueprint"
+    )
+
+    is_completed = models.BooleanField(default=False)
+
+    completed_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Blueprint - {self.profile.display_name}"
+
+
+class BlueprintAnswer(models.Model):
+    """
+    Stores an answer to a Connection Blueprint question.
+
+    Single choice: "serious_relationship"
+    Multiple choice: ["music", "travel"]
+    Text: "I value honesty and communication."
+    """
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    blueprint = models.ForeignKey(
+        ConnectionBlueprint,
+        on_delete=models.CASCADE,
+        related_name="answers"
+    )
+
+    question = models.ForeignKey(
+        BlueprintQuestion,
+        on_delete=models.CASCADE,
+        related_name="user_answers"
+    )
+
+    answer = models.JSONField(default=dict)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["blueprint", "question"],
+                name="unique_blueprint_question_answer"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.blueprint.profile} - {self.question.key}"
+
+
+class BlueprintCompatibility(models.Model):
+    """
+    Stores the latest calculated compatibility between two profiles.
+    """
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    profile_one = models.ForeignKey(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="blueprint_compatibilities_one"
+    )
+
+    profile_two = models.ForeignKey(
+        Profile,
+        on_delete=models.CASCADE,
+        related_name="blueprint_compatibilities_two"
+    )
+
+    score = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(0), MaxValueValidator(100)]
+    )
+
+    breakdown = models.JSONField(default=dict, blank=True)
+
+    calculated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["profile_one", "profile_two"],
+                name="unique_blueprint_compatibility_pair"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    profile_one__lt=models.F("profile_two")
+                ),
+                name="blueprint_profiles_must_be_ordered"
+            )
+        ]
+
+        ordering = ["-score"]
+
+    def save(self, *args, **kwargs):
+        if self.profile_one_id == self.profile_two_id:
+            from django.core.exceptions import ValidationError
+            raise ValidationError(
+                "A profile cannot be compatible with itself."
+            )
+
+        if str(self.profile_one_id) > str(self.profile_two_id):
+            self.profile_one, self.profile_two = (
+                self.profile_two,
+                self.profile_one
+            )
+
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return (
+            f"{self.profile_one} + {self.profile_two}: "
+            f"{self.score}%"
+        )
