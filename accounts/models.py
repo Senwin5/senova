@@ -27,6 +27,13 @@ class User(AbstractUser):
         db_index=True
     )
 
+    firebase_uid = models.CharField(
+        max_length=255,
+        unique=True,
+        null=True,
+        blank=True
+    )
+
     gender = models.CharField(
         max_length=20,
         choices=Gender.choices,

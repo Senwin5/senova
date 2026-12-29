@@ -333,3 +333,30 @@ class FCMTokenSerializer(serializers.Serializer):
         ],
         default="android"
     )
+
+
+
+# ============================================================
+# GOOGLE AUTHENTICATION
+# ============================================================
+
+class GoogleLoginSerializer(serializers.Serializer):
+    """
+    Validates Firebase ID tokens supplied after Google sign-in.
+    """
+
+    id_token = serializers.CharField(
+        required=True,
+        write_only=True,
+        allow_blank=False,
+        trim_whitespace=True,
+        max_length=10000,
+    )
+
+    def validate_id_token(self, value):
+        if not value.strip():
+            raise serializers.ValidationError(
+                "Firebase ID token is required."
+            )
+
+        return value.strip()

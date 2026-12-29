@@ -2,6 +2,7 @@
 from django.urls import path
 
 from .views import (
+    GoogleLoginView,
     RegisterFCMTokenView,
     RegisterView,
     OTPRequestView,
@@ -72,6 +73,12 @@ urlpatterns = [
     "account-profile/",
     UserProfileView.as_view(),
     name="account-profile",
+    ),
+
+    path(
+        "google-login/",
+        GoogleLoginView.as_view(),
+        name="google-login",
     ),
 
     # DEVICE MANAGEMENT

@@ -2,3 +2,6 @@
 firebase-service-account.json
 .env
 .env
+# Firebase credentials
+/secrets/
+.secrets

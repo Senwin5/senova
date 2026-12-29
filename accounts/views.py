@@ -8,6 +8,12 @@ from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
 
+from django.db import IntegrityError
+from django.utils.text import slugify
+
+from .firebase_auth import verify_google_id_token
+from .serializers import GoogleLoginSerializer
+
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -151,6 +157,22 @@ def get_tokens_for_user(user):
     }
 
 
+def generate_google_username(email):
+    """
+    Generate a unique username for Google registrations.
+    """
+
+    base = slugify(email.split("@")[0]) or "senova_user"
+
+    while True:
+        username = f"{base[:140]}_{secrets.token_hex(4)}"
+
+        if not User.objects.filter(
+            username__iexact=username
+        ).exists():
+            return username
+
+        
 # ==========================================
 # 1. USER REGISTRATION
 # ==========================================
@@ -410,6 +432,149 @@ class LoginView(APIView):
             },
             status=status.HTTP_200_OK
         )
+
+
+
+
+# ==========================================
+# GOOGLE AUTHENTICATION
+# ==========================================
+
+class GoogleLoginView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+
+        serializer = GoogleLoginSerializer(
+            data=request.data
+        )
+
+        serializer.is_valid(raise_exception=True)
+
+        id_token = serializer.validated_data["id_token"]
+
+        # Verify Firebase ID token.
+        try:
+            decoded_token = verify_google_id_token(id_token)
+
+        except Exception:
+            return Response(
+                {
+                    "message": "Google authentication failed. Please sign in again."
+                },
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+
+        firebase_uid = decoded_token["uid"]
+        email = decoded_token["email"].strip().lower()
+
+        # First, find an account already linked to this Firebase UID.
+        user = User.objects.filter(
+            firebase_uid=firebase_uid
+        ).first()
+
+        if user:
+            # Never silently change the email of a linked account.
+            if user.email.lower() != email:
+                return Response(
+                    {
+                        "message": "Google account identity mismatch."
+                    },
+                    status=status.HTTP_403_FORBIDDEN
+                )
+
+            if user.is_banned:
+                return Response(
+                    {
+                        "message": "This account has been suspended."
+                    },
+                    status=status.HTTP_403_FORBIDDEN
+                )
+
+            if not user.is_active:
+                return Response(
+                    {
+                        "message": "This account is inactive."
+                    },
+                    status=status.HTTP_403_FORBIDDEN
+                )
+
+        else:
+            # Check whether this email already belongs to
+            # an existing SENOVA account.
+            existing_user = User.objects.filter(
+                email__iexact=email
+            ).first()
+
+            if existing_user:
+                return Response(
+                    {
+                        "message": (
+                            "An account with this email already exists. "
+                            "Please sign in using your existing method "
+                            "before linking Google."
+                        ),
+                        "account_link_required": True,
+                    },
+                    status=status.HTTP_409_CONFLICT
+                )
+
+            # Create a new Google-authenticated SENOVA account.
+            try:
+                with transaction.atomic():
+
+                    user = User.objects.create(
+                        username=generate_google_username(email),
+                        email=email,
+                        firebase_uid=firebase_uid,
+                        is_active=True,
+                        is_email_verified=True,
+                    )
+
+                    # Google accounts do not need a local password.
+                    user.set_unusable_password()
+
+                    user.save(update_fields=["password"])
+
+            except IntegrityError:
+                # Another request may have registered the same
+                # email or Firebase UID concurrently.
+                user = User.objects.filter(
+                    firebase_uid=firebase_uid
+                ).first()
+
+                if not user or user.email.lower() != email:
+                    return Response(
+                        {
+                            "message": (
+                                "This account could not be created. "
+                                "Please try signing in again."
+                            )
+                        },
+                        status=status.HTTP_409_CONFLICT
+                    )
+
+        # Update login activity.
+        user.last_login = timezone.now()
+        user.last_seen = timezone.now()
+
+        user.save(update_fields=[
+            "last_login",
+            "last_seen",
+        ])
+
+        # Generate SENOVA JWT tokens.
+        tokens = get_tokens_for_user(user)
+
+        return Response(
+            {
+                "message": "Google login successful.",
+                "user": UserProfileSerializer(user).data,
+                "tokens": tokens,
+            },
+            status=status.HTTP_200_OK
+        )
+
 
 
 # ==========================================
