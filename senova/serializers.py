@@ -36,16 +36,14 @@ class ProfilePhotoSerializer(serializers.ModelSerializer):
             "image",
             "is_primary",
             "position",
-            "is_approved",
             "created_at",
         ]
 
         read_only_fields = [
             "id",
-            "is_approved",
             "created_at",
         ]
-
+        
 
 # ============================================================
 # INTERESTS

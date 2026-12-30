@@ -238,7 +238,6 @@ class ProfileDiscoveryView(APIView):
             complexion__gt="",
             bio__gt="",
             photos__is_primary=True,
-            photos__is_approved=True,
         ).exclude(
             id=my_profile.id
         ).distinct()
@@ -950,6 +949,7 @@ class BlueprintQuestionListView(generics.ListAPIView):
 # GET / POST /blueprint/me/
 # ============================================================
 
+
 class ConnectionBlueprintView(APIView):
 
     permission_classes = [IsAuthenticated]
@@ -962,9 +962,10 @@ class ConnectionBlueprintView(APIView):
             profile=profile
         )
 
-        serializer = ConnectionBlueprintSerializer(
-            blueprint
-        )
+        # Recalculate completion using current question rules.
+        self.update_completion(blueprint)
+
+        serializer = ConnectionBlueprintSerializer(blueprint)
 
         return Response(serializer.data)
 
@@ -975,13 +976,8 @@ class ConnectionBlueprintView(APIView):
         answers_data = request.data.get("answers")
 
         if not isinstance(answers_data, list):
-
             return Response(
-                {
-                    "error": (
-                        "answers must be a list of question answers."
-                    )
-                },
+                {"error": "answers must be a list of question answers."},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
@@ -994,7 +990,6 @@ class ConnectionBlueprintView(APIView):
         for item in answers_data:
 
             if not isinstance(item, dict):
-
                 return Response(
                     {"error": "Each answer must be an object."},
                     status=status.HTTP_400_BAD_REQUEST
@@ -1003,27 +998,16 @@ class ConnectionBlueprintView(APIView):
             question_id = item.get("question_id")
 
             if not question_id:
-
                 return Response(
-                    {
-                        "error": (
-                            "Every answer must include question_id."
-                        )
-                    },
+                    {"error": "Every answer must include question_id."},
                     status=status.HTTP_400_BAD_REQUEST
                 )
 
             question_ids.append(str(question_id))
 
         if len(question_ids) != len(set(question_ids)):
-
             return Response(
-                {
-                    "error": (
-                        "Duplicate questions are not allowed "
-                        "in one submission."
-                    )
-                },
+                {"error": "Duplicate questions are not allowed."},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
@@ -1037,7 +1021,6 @@ class ConnectionBlueprintView(APIView):
                 ).first()
 
                 if not question:
-
                     return Response(
                         {
                             "error": (
@@ -1050,157 +1033,21 @@ class ConnectionBlueprintView(APIView):
 
                 answer = item.get("answer")
 
-                if question.answer_type == BlueprintQuestion.AnswerType.SINGLE:
+                error = self.validate_answer(question, answer)
 
-                    if not isinstance(answer, str) or not answer.strip():
-
-                        return Response(
-                            {
-                                "error": (
-                                    f"Provide one valid answer "
-                                    f"for question {question.key}."
-                                )
-                            },
-                            status=status.HTTP_400_BAD_REQUEST
-                        )
-
-                    if answer not in self.get_option_values(question):
-
-                        return Response(
-                            {
-                                "error": (
-                                    f"Invalid option for "
-                                    f"question {question.key}."
-                                )
-                            },
-                            status=status.HTTP_400_BAD_REQUEST
-                        )
-
-                elif question.answer_type == BlueprintQuestion.AnswerType.MULTIPLE:
-
-                    if (
-                        not isinstance(answer, list)
-                        or not all(
-                            isinstance(value, str)
-                            for value in answer
-                        )
-                    ):
-
-                        return Response(
-                            {
-                                "error": (
-                                    f"Provide a list of answers "
-                                    f"for question {question.key}."
-                                )
-                            },
-                            status=status.HTTP_400_BAD_REQUEST
-                        )
-
-                    if len(answer) != len(set(answer)):
-
-                        return Response(
-                            {
-                                "error": (
-                                    f"Duplicate options are not allowed "
-                                    f"for question {question.key}."
-                                )
-                            },
-                            status=status.HTTP_400_BAD_REQUEST
-                        )
-
-                    valid_options = set(
-                        self.get_option_values(question)
+                if error:
+                    return Response(
+                        {"error": error},
+                        status=status.HTTP_400_BAD_REQUEST
                     )
-
-                    if not set(answer).issubset(valid_options):
-
-                        return Response(
-                            {
-                                "error": (
-                                    f"One or more invalid options "
-                                    f"for question {question.key}."
-                                )
-                            },
-                            status=status.HTTP_400_BAD_REQUEST
-                        )
-
-                elif question.answer_type == BlueprintQuestion.AnswerType.TEXT:
-
-                    if not isinstance(answer, str) or not answer.strip():
-
-                        return Response(
-                            {
-                                "error": (
-                                    f"Provide a text answer "
-                                    f"for question {question.key}."
-                                )
-                            },
-                            status=status.HTTP_400_BAD_REQUEST
-                        )
-
-                    answer = answer.strip()
-
-                    if len(answer) > 2000:
-
-                        return Response(
-                            {
-                                "error": (
-                                    f"Answer for {question.key} "
-                                    "cannot exceed 2000 characters."
-                                )
-                            },
-                            status=status.HTTP_400_BAD_REQUEST
-                        )
 
                 BlueprintAnswer.objects.update_or_create(
                     blueprint=blueprint,
                     question=question,
-                    defaults={
-                        "answer": answer
-                    }
+                    defaults={"answer": answer}
                 )
 
-            # Check completion using all active required questions.
-            required_questions = BlueprintQuestion.objects.filter(
-                is_active=True,
-                is_required=True
-            )
-
-            answered_ids = set(
-                blueprint.answers.filter(
-                    question__in=required_questions
-                ).values_list(
-                    "question_id",
-                    flat=True
-                )
-            )
-
-            required_ids = set(
-                required_questions.values_list(
-                    "id",
-                    flat=True
-                )
-            )
-
-            is_completed = required_ids.issubset(answered_ids)
-
-            blueprint.is_completed = is_completed
-
-            if is_completed:
-
-                if not blueprint.completed_at:
-                    blueprint.completed_at = timezone.now()
-
-            else:
-                blueprint.completed_at = None
-
-            blueprint.save(
-                update_fields=[
-                    "is_completed",
-                    "completed_at",
-                    "updated_at"
-                ]
-            )
+            self.update_completion(blueprint)
 
         return Response(
             {
@@ -1211,6 +1058,115 @@ class ConnectionBlueprintView(APIView):
                 ).data
             },
             status=status.HTTP_200_OK
+        )
+
+    @classmethod
+    def validate_answer(cls, question, answer):
+
+        if question.answer_type == BlueprintQuestion.AnswerType.SINGLE:
+
+            if not isinstance(answer, str) or not answer.strip():
+                return (
+                    f"Provide one valid answer for question "
+                    f"{question.key}."
+                )
+
+            if answer not in cls.get_option_values(question):
+                return f"Invalid option for question {question.key}."
+
+        elif question.answer_type == BlueprintQuestion.AnswerType.MULTIPLE:
+
+            if (
+                not isinstance(answer, list)
+                or not all(
+                    isinstance(value, str) and value.strip()
+                    for value in answer
+                )
+            ):
+                return (
+                    f"Provide a list of answers for question "
+                    f"{question.key}."
+                )
+
+            if len(answer) != len(set(answer)):
+                return (
+                    f"Duplicate options are not allowed for question "
+                    f"{question.key}."
+                )
+
+            valid_options = set(cls.get_option_values(question))
+
+            if not set(answer).issubset(valid_options):
+                return f"Invalid options for question {question.key}."
+
+            if question.is_required and not answer:
+                return f"Question {question.key} is required."
+
+        elif question.answer_type == BlueprintQuestion.AnswerType.TEXT:
+
+            if not isinstance(answer, str) or not answer.strip():
+                return (
+                    f"Provide a text answer for question "
+                    f"{question.key}."
+                )
+
+            if len(answer.strip()) > 2000:
+                return (
+                    f"Answer for {question.key} cannot exceed "
+                    "2000 characters."
+                )
+
+        else:
+            return f"Unsupported answer type for question {question.key}."
+
+        return None
+
+    @classmethod
+    def is_answer_valid(cls, question, answer):
+
+        return cls.validate_answer(question, answer) is None
+
+    @classmethod
+    def update_completion(cls, blueprint):
+
+        required_questions = BlueprintQuestion.objects.filter(
+            is_active=True,
+            is_required=True
+        )
+
+        is_completed = True
+
+        for question in required_questions:
+
+            saved_answer = blueprint.answers.filter(
+                question=question
+            ).first()
+
+            if not saved_answer:
+                is_completed = False
+                break
+
+            if not cls.is_answer_valid(
+                question,
+                saved_answer.answer
+            ):
+                is_completed = False
+                break
+
+        blueprint.is_completed = is_completed
+
+        if is_completed:
+            if not blueprint.completed_at:
+                blueprint.completed_at = timezone.now()
+        else:
+            blueprint.completed_at = None
+
+        blueprint.save(
+            update_fields=[
+                "is_completed",
+                "completed_at",
+                "updated_at"
+            ]
         )
 
     @staticmethod
@@ -1229,6 +1185,7 @@ class ConnectionBlueprintView(APIView):
                 values.append(str(option["value"]))
 
         return values
+
 
 # ============================================================
 # CONNECTION BLUEPRINT COMPATIBILITY

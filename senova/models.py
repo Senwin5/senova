@@ -7,8 +7,47 @@ from django.core.validators import (
     MinValueValidator,
     MaxValueValidator
 )
-from django.utils import timezone
 
+from datetime import timedelta
+from django.utils import timezone
+import random
+from django.db.models import Q
+from decimal import Decimal
+from django.contrib.auth.models import AbstractUser
+import uuid
+from simple_history.models import HistoricalRecords
+from io import BytesIO
+from PIL import Image
+from cloudinary.models import CloudinaryField
+from django.core.files.uploadedfile import InMemoryUploadedFile
+import sys
+
+
+def compress_image(image, max_size=(1024, 1024), quality=70):
+    try:
+        img = Image.open(image)
+
+        if img.mode in ("RGBA", "P"):
+            img = img.convert("RGB")
+
+        img.thumbnail(max_size)
+
+        buffer = BytesIO()
+        img.save(buffer, format='JPEG', quality=quality)
+        buffer.seek(0)
+
+        return InMemoryUploadedFile(
+            buffer,
+            'ImageField',
+            image.name.split('.')[0] + ".jpg",
+            'image/jpeg',
+            sys.getsizeof(buffer),
+            None
+        )
+    except Exception:
+        return image
+
+    
 
 class Complexion(models.TextChoices):
     FAIR = "fair", "Fair"
@@ -78,8 +117,7 @@ class Profile(models.Model):
         ]
 
         has_primary_photo = self.photos.filter(
-            is_primary=True,
-            is_approved=True
+            is_primary=True
         ).exists()
 
         return all(required_fields) and has_primary_photo
@@ -100,38 +138,28 @@ class Profile(models.Model):
 
 
 class ProfilePhoto(models.Model):
-    """
-    Stores user profile pictures.
-    """
-
-    id = models.UUIDField(
-        primary_key=True,
-        default=uuid.uuid4,
-        editable=False
-    )
-
     profile = models.ForeignKey(
         Profile,
         on_delete=models.CASCADE,
         related_name="photos"
     )
 
-    image = models.ImageField(upload_to="senova/profile_photos/")
+    image = CloudinaryField(
+        "image",
+        folder="senova/profile_photos",
+        blank=True,
+        null=True
+    )
 
     is_primary = models.BooleanField(default=False)
 
     position = models.PositiveSmallIntegerField(default=0)
 
-    is_approved = models.BooleanField(default=False)
-
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"Photo - {self.profile.display_name}"
-
-    class Meta:
-        ordering = ["position", "-created_at"]
-
+        return f"{self.profile.display_name} - Photo"
+    
 
 class Interest(models.Model):
     """
@@ -1155,8 +1183,9 @@ class VerificationRequest(models.Model):
         blank=True
     )
 
-    selfie = models.ImageField(
-        upload_to="senova/verification/selfies/",
+    selfie = CloudinaryField(
+        "image",
+        folder="senova/verification/selfies",
         null=True,
         blank=True
     )

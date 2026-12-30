@@ -39,7 +39,6 @@ class ProfilePhotoInline(admin.TabularInline):
         "image",
         "is_primary",
         "position",
-        "is_approved",
         "created_at",
     )
     readonly_fields = ("created_at",)
@@ -103,13 +102,12 @@ class ProfilePhotoAdmin(admin.ModelAdmin):
         "profile",
         "is_primary",
         "position",
-        "is_approved",
         "created_at",
     )
 
     list_filter = (
         "is_primary",
-        "is_approved",
+        "created_at",
     )
 
     search_fields = (
