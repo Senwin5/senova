@@ -137,7 +137,14 @@ class Profile(models.Model):
         ordering = ["-created_at"]
 
 
+
 class ProfilePhoto(models.Model):
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
     profile = models.ForeignKey(
         Profile,
         on_delete=models.CASCADE,
@@ -159,7 +166,8 @@ class ProfilePhoto(models.Model):
 
     def __str__(self):
         return f"{self.profile.display_name} - Photo"
-    
+
+
 
 class Interest(models.Model):
     """
