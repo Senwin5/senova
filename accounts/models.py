@@ -22,6 +22,14 @@ class User(AbstractUser):
         editable=False
     )
 
+    # Username can be repeated
+    username = models.CharField(
+        max_length=150,
+        unique=False,
+        blank=True
+    )
+
+    # Email must be unique
     email = models.EmailField(
         unique=True,
         db_index=True

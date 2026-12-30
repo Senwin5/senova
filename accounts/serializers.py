@@ -13,9 +13,11 @@ from .models import OTPVerification, DeviceToken
 User = get_user_model()
 
 
+
 class UserRegistrationSerializer(serializers.ModelSerializer):
     """
     Validates new SENOVA user registration.
+    Allows duplicate usernames but requires unique emails.
     """
 
     password = serializers.CharField(
@@ -53,7 +55,8 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
 
         if User.objects.filter(email__iexact=value).exists():
             raise serializers.ValidationError(
-                "An account with this email already exists."
+                "This email address is already registered. "
+                "Please use another email."
             )
 
         return value
@@ -66,13 +69,8 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
                 "Username cannot be empty."
             )
 
-        if User.objects.filter(username__iexact=value).exists():
-            raise serializers.ValidationError(
-                "This username is already taken."
-            )
-
+        # Duplicate usernames are allowed.
         return value
-
 
     def validate(self, attrs):
         password = attrs.get("password")
@@ -99,6 +97,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         user.save()
 
         return user
+
 
 
 class UserLoginSerializer(serializers.Serializer):
