@@ -138,6 +138,12 @@ class Profile(models.Model):
 
 
 class ProfilePhoto(models.Model):
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
     profile = models.ForeignKey(
         Profile,
         on_delete=models.CASCADE,
