@@ -312,7 +312,6 @@ class OTPRequestView(APIView):
 # ==========================================
 # 3. EMAIL OTP VERIFICATION
 # ==========================================
-
 class OTPVerifyView(APIView):
     permission_classes = [AllowAny]
 
@@ -366,22 +365,31 @@ class OTPVerifyView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
+        # Activate the account after successful OTP verification.
         user.is_email_verified = True
         user.is_active = True
+        user.last_login = timezone.now()
+        user.last_seen = timezone.now()
+
         user.save(update_fields=[
             "is_email_verified",
             "is_active",
+            "last_login",
+            "last_seen",
         ])
+
+        # Automatically generate JWT tokens.
+        tokens = get_tokens_for_user(user)
 
         return Response(
             {
-                "message": "Email verified successfully. Your SENOVA account is now active.",
-                "user_id": str(user.id),
-                "email": user.email,
+                "message": "Email verified successfully. You are now logged in.",
+                "user": UserProfileSerializer(user).data,
+                "tokens": tokens,
             },
             status=status.HTTP_200_OK
         )
-
+    
 
 # ==========================================
 # 4. USER LOGIN
