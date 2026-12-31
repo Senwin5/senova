@@ -13,6 +13,7 @@ from .models import (
     ProfilePhoto,
     Interest,
     ProfileView,
+    Swipe,
     UserInterest,
     DatingPreference,
     UserLocation,
@@ -205,6 +206,7 @@ class ProfileSerializer(serializers.ModelSerializer):
     )
 
     interests = serializers.SerializerMethodField()
+    i_liked = serializers.SerializerMethodField()
 
     dating_preference = DatingPreferenceSerializer(
         read_only=True
@@ -243,6 +245,7 @@ class ProfileSerializer(serializers.ModelSerializer):
             "is_profile_complete",
             "is_visible",
             "is_verified",
+            "i_liked",
             "photos",
             "interests",
             "dating_preference",
@@ -260,6 +263,20 @@ class ProfileSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+
+
+    def get_i_liked(self, obj):
+
+        request = self.context.get("request")
+
+        if not request or not request.user.is_authenticated:
+            return False
+
+        return Swipe.objects.filter(
+            swiper__user=request.user,
+            swiped_profile=obj,
+            action=Swipe.Action.LIKE
+        ).exists()
 
     def get_date_of_birth(self, obj):
         return getattr(obj.user, "date_of_birth", None)
