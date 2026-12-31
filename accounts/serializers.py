@@ -1,4 +1,6 @@
 
+from datetime import date
+
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -257,6 +259,29 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
         return attrs
 
 
+class CompleteProfileSerializer(serializers.Serializer):
+    date_of_birth = serializers.DateField()
+
+    def validate_date_of_birth(self, value):
+        today = date.today()
+
+        age = today.year - value.year
+        if (today.month, today.day) < (value.month, value.day):
+            age -= 1
+
+        if age < 18:
+            raise serializers.ValidationError(
+                "You must be at least 18 years old."
+            )
+
+        if value > today:
+            raise serializers.ValidationError(
+                "Date of birth cannot be in the future."
+            )
+
+        return value
+
+    
 class DeviceTokenSerializer(serializers.ModelSerializer):
     """
     Validates device registration for push notifications.
