@@ -399,18 +399,21 @@ class ProfileDiscoveryView(APIView):
                 height_cm__gt=180
             )
 
-        # Exclude already liked or passed profiles.
-        already_seen = Swipe.objects.filter(
-            swiper=my_profile
+        # Liked profiles remain visible in Discover.
+        already_passed = Swipe.objects.filter(
+            swiper=my_profile,
+            action=Swipe.Action.PASS
         ).values_list(
             "swiped_profile_id",
             flat=True
         )
 
         profiles = profiles.exclude(
-            id__in=already_seen
+            id__in=already_passed
         ).order_by("-created_at")
-        print("AFTER ALREADY SEEN FILTER:", profiles.count())
+
+        print("AFTER PASSED FILTER:", profiles.count())
+            
 
         paginator = LimitOffsetPagination()
         paginator.default_limit = 10
@@ -432,7 +435,7 @@ class ProfileDiscoveryView(APIView):
             serializer.data
         )
 
-
+ProfileDiscoveryView
     
 # ============================================================
 # PROFILE PHOTO UPLOAD
