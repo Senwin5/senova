@@ -445,7 +445,6 @@ class NotificationSerializer(serializers.ModelSerializer):
 # ============================================================
 
 class BlueprintQuestionSerializer(serializers.ModelSerializer):
-
     class Meta:
         model = BlueprintQuestion
         fields = [

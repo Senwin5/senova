@@ -1128,6 +1128,15 @@ class ConnectionBlueprintView(APIView):
 
     @classmethod
     def update_completion(cls, blueprint):
+        active_questions = BlueprintQuestion.objects.filter(
+            is_active=True
+        )
+
+        if not active_questions.exists():
+            blueprint.is_completed = False
+            blueprint.completed_at = None
+            blueprint.save()
+            return
 
         required_questions = BlueprintQuestion.objects.filter(
             is_active=True,
