@@ -233,6 +233,53 @@ class ProfileDiscoveryView(APIView):
 
         today = date.today()
 
+        # TEMPORARY DISCOVERY DIAGNOSTICS
+
+        debug_profiles = Profile.objects.exclude(id=my_profile.id)
+
+        print("\n========== DISCOVERY DIAGNOSTICS ==========")
+
+        print("TOTAL OTHER PROFILES:", debug_profiles.count())
+
+        checks = {
+            "Visible": {"is_visible": True},
+            "Display name filled": {"display_name__gt": ""},
+            "Gender filled": {"gender__gt": ""},
+            "Nationality filled": {"nationality__gt": ""},
+            "State filled": {"state__gt": ""},
+            "City filled": {"city__gt": ""},
+            "Complexion filled": {"complexion__gt": ""},
+            "Bio filled": {"bio__gt": ""},
+        }
+
+        for label, condition in checks.items():
+            print(
+                f"{label}:",
+                debug_profiles.filter(**condition).count()
+            )
+
+        print(
+            "Has primary photo:",
+            debug_profiles.filter(photos__is_primary=True).distinct().count()
+        )
+
+        print(
+            "ALL REQUIRED CONDITIONS:",
+            debug_profiles.filter(
+                is_visible=True,
+                display_name__gt="",
+                gender__gt="",
+                nationality__gt="",
+                state__gt="",
+                city__gt="",
+                complexion__gt="",
+                bio__gt="",
+                photos__is_primary=True,
+            ).distinct().count()
+        )
+
+        print("===========================================\n")
+
         profiles = Profile.objects.filter(
             is_visible=True,
             display_name__gt="",
