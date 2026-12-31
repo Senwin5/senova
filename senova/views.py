@@ -433,28 +433,6 @@ class ProfileDiscoveryView(APIView):
         )
 
 
-class CompleteProfileView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def patch(self, request):
-        serializer = CompleteProfileSerializer(data=request.data)
-
-        if serializer.is_valid():
-            request.user.date_of_birth = serializer.validated_data[
-                'date_of_birth'
-            ]
-            request.user.save(update_fields=['date_of_birth'])
-
-            return Response({
-                'message': 'Date of birth saved successfully.',
-                'date_of_birth': request.user.date_of_birth,
-            }, status=status.HTTP_200_OK)
-
-        return Response(
-            serializer.errors,
-            status=status.HTTP_400_BAD_REQUEST
-        )
-
     
 # ============================================================
 # PROFILE PHOTO UPLOAD

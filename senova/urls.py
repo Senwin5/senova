@@ -4,7 +4,7 @@ from django.urls import path
 from .views import (
     BlueprintCompatibilityView,
     BlueprintQuestionListView,
-    CompleteProfileView,
+   
     ConnectionBlueprintView,
     MyProfileView,
     DatingPreferenceView,
@@ -158,11 +158,7 @@ urlpatterns = [
         name="blueprint-compatibility"
     ),
 
-    path(
-        'profile/complete/',
-        CompleteProfileView.as_view(),
-        name='complete-profile'
-    ),
+    
 
 
 

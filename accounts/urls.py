@@ -1,7 +1,10 @@
 
 from django.urls import path
 
+
+
 from .views import (
+    CompleteProfileView,
     GoogleLoginView,
     RegisterFCMTokenView,
     RegisterView,
@@ -100,5 +103,11 @@ urlpatterns = [
     name="register-fcm-token",
 ),
 
+    path(
+        'profile/complete/',
+        CompleteProfileView.as_view(),
+        name='complete-profile'
+    ),
 
+    
 ]
