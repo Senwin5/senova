@@ -290,6 +290,8 @@ class DatingPreference(models.Model):
         validators=[MinValueValidator(18), MaxValueValidator(100)]
     )
 
+    is_completed = models.BooleanField(default=False)
+
     max_distance_km = models.PositiveSmallIntegerField(default=50)
 
     updated_at = models.DateTimeField(auto_now=True)

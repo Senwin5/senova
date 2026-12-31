@@ -158,7 +158,6 @@ class MyProfileView(APIView):
 # ============================================================
 # DATING PREFERENCES
 # ============================================================
-
 class DatingPreferenceView(APIView):
 
     permission_classes = [IsAuthenticated]
@@ -190,14 +189,20 @@ class DatingPreferenceView(APIView):
         )
 
         serializer.is_valid(raise_exception=True)
-        serializer.save()
+        preference = serializer.save()
 
-        return Response(serializer.data)
+        # The user has now submitted their preferences.
+        preference.is_completed = True
+        preference.save(update_fields=["is_completed", "updated_at"])
+
+        return Response(
+            DatingPreferenceSerializer(preference).data
+        )
 
     def patch(self, request):
 
         return self.post(request)
-
+    
 
 # ============================================================
 # PROFILE DISCOVERY

@@ -127,11 +127,13 @@ class DatingPreferenceSerializer(serializers.ModelSerializer):
             "min_age",
             "max_age",
             "max_distance_km",
+            "is_completed",
             "updated_at",
         ]
 
         read_only_fields = [
             "id",
+            "is_completed",
             "updated_at",
         ]
 
