@@ -326,6 +326,28 @@ class ProfileDiscoveryView(APIView):
             print("AFTER GENDER FILTER:", profiles.count())
 
         # Age filtering.
+        print("\n========== AGE FILTER DEBUG ==========")
+
+        print("MINIMUM AGE:", preference.min_age)
+        print("MAXIMUM AGE:", preference.max_age)
+
+        print(
+            "PROFILES BEFORE AGE FILTER:",
+            list(
+                profiles.values(
+                    "id",
+                    "user__date_of_birth"
+                )
+            )
+        )
+
+        minimum_dob = years_ago(today, preference.max_age + 1)
+        maximum_dob = years_ago(today, preference.min_age)
+
+        print("MINIMUM DOB ALLOWED:", minimum_dob)
+        print("MAXIMUM DOB ALLOWED:", maximum_dob)
+
+        print("======================================\n")
         if any(
             field.name == "date_of_birth"
             for field in User._meta.get_fields()
