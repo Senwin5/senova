@@ -315,6 +315,7 @@ class ProfileDiscoveryView(APIView):
         ).exclude(
             id__in=blocked_me
         )
+        print("AFTER BLOCK FILTERS:", profiles.count())
 
         # Gender filtering.
         if preference.interested_in != "everyone":
@@ -322,6 +323,7 @@ class ProfileDiscoveryView(APIView):
             profiles = profiles.filter(
                 gender=preference.interested_in
             )
+            print("AFTER GENDER FILTER:", profiles.count())
 
         # Age filtering.
         if any(
@@ -343,6 +345,7 @@ class ProfileDiscoveryView(APIView):
                 user__date_of_birth__gt=minimum_dob,
                 user__date_of_birth__lte=maximum_dob
             )
+            print("AFTER AGE FILTER:", profiles.count())
 
         # Complexion filtering.
         if preference.preferred_complexions:
@@ -350,6 +353,7 @@ class ProfileDiscoveryView(APIView):
             profiles = profiles.filter(
                 complexion__in=preference.preferred_complexions
             )
+            print("AFTER COMPLEXION FILTER:", profiles.count())
 
         # Height filtering.
         if preference.preferred_height == "short":
@@ -357,6 +361,7 @@ class ProfileDiscoveryView(APIView):
             profiles = profiles.filter(
                 height_cm__lte=165
             )
+            print("AFTER HEIGHT FILTER:", profiles.count())
 
         elif preference.preferred_height == "average":
 
@@ -382,6 +387,7 @@ class ProfileDiscoveryView(APIView):
         profiles = profiles.exclude(
             id__in=already_seen
         ).order_by("-created_at")
+        print("AFTER ALREADY SEEN FILTER:", profiles.count())
 
         paginator = LimitOffsetPagination()
         paginator.default_limit = 10
