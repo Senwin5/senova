@@ -22,6 +22,9 @@ from .models import (
     BlueprintAnswer,
     BlueprintQuestion,
     ConnectionBlueprint,
+    Conversation,
+    ConversationParticipant,
+    Message,
     Profile,
     ProfilePhoto,
     Interest,
@@ -37,6 +40,8 @@ from .models import (
 from .serializers import (
     BlueprintCompatibilitySerializer,
     BlueprintQuestionSerializer,
+    ChatConversationSerializer,
+    ChatMessageSerializer,
     ConnectionBlueprintSerializer,
     ProfileSerializer,
     ProfilePhotoSerializer,
@@ -1384,3 +1389,167 @@ class BlueprintCompatibilityView(APIView):
                 compatibility
             ).data
         })
+
+
+
+# ============================================================
+# CHAT API
+# ============================================================
+
+class ChatListView(generics.ListAPIView):
+
+    permission_classes = [IsAuthenticated]
+    serializer_class = ChatConversationSerializer
+    pagination_class = LimitOffsetPagination
+
+    def get_queryset(self):
+
+        my_profile = get_my_profile(self.request.user)
+
+        return Conversation.objects.filter(
+            is_active=True,
+            participants__profile=my_profile,
+            participants__is_active=True,
+            match__is_active=True,
+        ).filter(
+            Q(match__user_one=my_profile) |
+            Q(match__user_two=my_profile)
+        ).exclude(
+            Q(match__user_one__blocks_created__blocked=my_profile) |
+            Q(match__user_two__blocks_created__blocked=my_profile) |
+            Q(match__user_one__blocks_received__blocker=my_profile) |
+            Q(match__user_two__blocks_received__blocker=my_profile)
+        ).distinct().order_by("-updated_at")
+
+    def get_serializer_context(self):
+
+        context = super().get_serializer_context()
+        context["my_profile"] = get_my_profile(self.request.user)
+
+        return context
+
+
+class OpenConversationView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, match_id):
+
+        my_profile = get_my_profile(request.user)
+
+        match = get_object_or_404(
+            Match,
+            id=match_id,
+            is_active=True
+        )
+
+        if my_profile not in [match.user_one, match.user_two]:
+            return Response(
+                {"detail": "You are not part of this match."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        other_profile = (
+            match.user_two
+            if match.user_one == my_profile
+            else match.user_one
+        )
+
+        blocked = Block.objects.filter(
+            Q(blocker=my_profile, blocked=other_profile) |
+            Q(blocker=other_profile, blocked=my_profile)
+        ).exists()
+
+        if blocked:
+            return Response(
+                {"detail": "Chat is unavailable."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        with transaction.atomic():
+
+            conversation, created = Conversation.objects.get_or_create(
+                match=match,
+                defaults={"is_active": True}
+            )
+
+            if not conversation.is_active:
+                return Response(
+                    {"detail": "This conversation is inactive."},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+
+            for profile in [match.user_one, match.user_two]:
+
+                ConversationParticipant.objects.get_or_create(
+                    conversation=conversation,
+                    profile=profile,
+                    defaults={"is_active": True}
+                )
+
+        return Response(
+            {
+                "conversation_id": str(conversation.id),
+                "match_id": str(match.id),
+                "created": created,
+                "other_profile": ProfileSerializer(
+                    other_profile,
+                    context={"request": request}
+                ).data
+            },
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK
+        )
+
+
+class ConversationMessagesView(generics.ListAPIView):
+
+    permission_classes = [IsAuthenticated]
+    serializer_class = ChatMessageSerializer
+    pagination_class = LimitOffsetPagination
+
+    def get_queryset(self):
+
+        my_profile = get_my_profile(self.request.user)
+
+        conversation = get_object_or_404(
+            Conversation.objects.select_related("match"),
+            id=self.kwargs["conversation_id"],
+            is_active=True,
+            match__is_active=True
+        )
+
+        is_participant = ConversationParticipant.objects.filter(
+            conversation=conversation,
+            profile=my_profile,
+            is_active=True
+        ).exists()
+
+        if not is_participant:
+            return Message.objects.none()
+
+        other_profile = (
+            conversation.match.user_two
+            if conversation.match.user_one == my_profile
+            else conversation.match.user_one
+        )
+
+        if my_profile not in [
+            conversation.match.user_one,
+            conversation.match.user_two
+        ]:
+            return Message.objects.none()
+
+        blocked = Block.objects.filter(
+            Q(blocker=my_profile, blocked=other_profile) |
+            Q(blocker=other_profile, blocked=my_profile)
+        ).exists()
+
+        if blocked:
+            return Message.objects.none()
+
+        return Message.objects.filter(
+            conversation=conversation
+        ).select_related(
+            "sender",
+            "reply_to"
+        ).order_by("-sent_at")

@@ -9,6 +9,8 @@ from .models import (
     BlueprintCompatibility,
     BlueprintQuestion,
     ConnectionBlueprint,
+    Conversation,
+    Message,
     Profile,
     ProfilePhoto,
     Interest,
@@ -573,3 +575,111 @@ class BlueprintCompatibilitySerializer(serializers.ModelSerializer):
             "calculated_at",
         ]
         read_only_fields = fields
+
+
+
+# ============================================================
+# CHAT SERIALIZERS
+# ============================================================
+
+class ChatMessageSerializer(serializers.ModelSerializer):
+
+    sender_name = serializers.CharField(
+        source="sender.display_name",
+        read_only=True
+    )
+
+    reply_to = serializers.UUIDField(
+        source="reply_to_id",
+        read_only=True
+    )
+
+    class Meta:
+        model = Message
+        fields = [
+            "id",
+            "conversation",
+            "sender",
+            "sender_name",
+            "message_type",
+            "content",
+            "reply_to",
+            "is_edited",
+            "is_deleted",
+            "sent_at",
+            "edited_at",
+        ]
+        read_only_fields = fields
+
+
+class ChatConversationSerializer(serializers.ModelSerializer):
+
+    other_profile = serializers.SerializerMethodField()
+    last_message = serializers.SerializerMethodField()
+    unread_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Conversation
+        fields = [
+            "id",
+            "other_profile",
+            "last_message",
+            "unread_count",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = fields
+
+    def get_other_profile(self, obj):
+
+        my_profile = self.context["my_profile"]
+
+        participant = obj.participants.filter(
+            is_active=True
+        ).exclude(
+            profile=my_profile
+        ).select_related(
+            "profile"
+        ).first()
+
+        if not participant:
+            return None
+
+        return ProfileSerializer(
+            participant.profile,
+            context=self.context
+        ).data
+
+    def get_last_message(self, obj):
+
+        message = obj.messages.select_related(
+            "sender"
+        ).order_by("-sent_at").first()
+
+        if not message:
+            return None
+
+        return ChatMessageSerializer(message).data
+
+    def get_unread_count(self, obj):
+
+        my_profile = self.context["my_profile"]
+
+        participant = obj.participants.filter(
+            profile=my_profile,
+            is_active=True
+        ).first()
+
+        if not participant:
+            return 0
+
+        messages = obj.messages.exclude(
+            sender=my_profile
+        )
+
+        if participant.last_read_at:
+            messages = messages.filter(
+                sent_at__gt=participant.last_read_at
+            )
+
+        return messages.count()

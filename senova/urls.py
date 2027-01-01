@@ -4,10 +4,13 @@ from django.urls import path
 from .views import (
     BlueprintCompatibilityView,
     BlueprintQuestionListView,
+    ChatListView,
    
     ConnectionBlueprintView,
+    ConversationMessagesView,
     MyProfileView,
     DatingPreferenceView,
+    OpenConversationView,
     ProfileDiscoveryView,
     ProfilePhotoUploadView,
     InterestListView,
@@ -158,8 +161,20 @@ urlpatterns = [
         name="blueprint-compatibility"
     ),
 
+    # CHAT APIs
+    path("chats/", ChatListView.as_view(), name="chat-list"),
+
+    path(
+        "chats/open/<uuid:match_id>/",
+        OpenConversationView.as_view(),
+        name="open-conversation"
+    ),
+
+    path(
+        "chats/<uuid:conversation_id>/messages/",
+        ConversationMessagesView.as_view(),
+        name="conversation-messages"
+    ),
     
-
-
 
 ]
