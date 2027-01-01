@@ -1392,6 +1392,7 @@ class BlueprintCompatibilityView(APIView):
 
 
 
+
 # ============================================================
 # CHAT API
 # ============================================================
@@ -1421,8 +1422,6 @@ class ChatListView(generics.ListAPIView):
             is_active=True,
             participants__profile=my_profile,
             participants__is_active=True,
-        ).filter(
-            participants__is_active=True,
         ).exclude(
             participants__profile_id__in=blocked_profiles
         ).distinct().order_by("-updated_at")
@@ -1433,6 +1432,79 @@ class ChatListView(generics.ListAPIView):
         context["my_profile"] = get_my_profile(self.request.user)
 
         return context
+
+
+class OpenConversationView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, match_id):
+
+        my_profile = get_my_profile(request.user)
+
+        match = get_object_or_404(
+            Match,
+            id=match_id,
+            is_active=True
+        )
+
+        if my_profile not in [match.user_one, match.user_two]:
+            return Response(
+                {"detail": "You are not part of this match."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        other_profile = (
+            match.user_two
+            if match.user_one == my_profile
+            else match.user_one
+        )
+
+        blocked = Block.objects.filter(
+            Q(blocker=my_profile, blocked=other_profile) |
+            Q(blocker=other_profile, blocked=my_profile)
+        ).exists()
+
+        if blocked:
+            return Response(
+                {"detail": "Chat is unavailable."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        with transaction.atomic():
+
+            conversation, created = Conversation.objects.get_or_create(
+                match=match,
+                defaults={"is_active": True}
+            )
+
+            if not conversation.is_active:
+                return Response(
+                    {"detail": "This conversation is inactive."},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+
+            for profile in [match.user_one, match.user_two]:
+
+                ConversationParticipant.objects.get_or_create(
+                    conversation=conversation,
+                    profile=profile,
+                    defaults={"is_active": True}
+                )
+
+        return Response(
+            {
+                "conversation_id": str(conversation.id),
+                "match_id": str(match.id),
+                "created": created,
+                "other_profile": ProfileSerializer(
+                    other_profile,
+                    context={"request": request}
+                ).data
+            },
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK
+        )
+
 
 
 class DirectConversationView(APIView):
