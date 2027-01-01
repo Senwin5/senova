@@ -24,6 +24,12 @@ class JWTAuthMiddleware:
         )
 
         user = await self.get_user_from_token(authorization)
+        print("========== WEBSOCKET JWT DEBUG ==========")
+        print("AUTHORIZATION HEADER PRESENT:", bool(authorization))
+        print("AUTHORIZATION START:", authorization[:15] if authorization else "MISSING")
+        print("USER AUTHENTICATED:", user.is_authenticated)
+        print("USER ID:", getattr(user, "id", None))
+        print("=========================================")
 
         scope["user"] = user
 

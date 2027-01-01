@@ -79,6 +79,11 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
         )
 
         if not access:
+            print("========== CHAT ACCESS DENIED ==========")
+            print("USER ID:", self.user.id)
+            print("CONVERSATION ID:", self.conversation_id)
+            print("Reason: User is not an active participant, profile missing, or blocked.")
+            print("========================================")
             await self.close(code=4403)
             return
 
