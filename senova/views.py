@@ -1406,19 +1406,25 @@ class ChatListView(generics.ListAPIView):
 
         my_profile = get_my_profile(self.request.user)
 
+        # Find profiles that have blocked me or that I have blocked.
+        blocked_by_me = Block.objects.filter(
+            blocker=my_profile
+        ).values_list("blocked_id", flat=True)
+
+        blocked_me = Block.objects.filter(
+            blocked=my_profile
+        ).values_list("blocker_id", flat=True)
+
+        blocked_profiles = list(blocked_by_me) + list(blocked_me)
+
         return Conversation.objects.filter(
             is_active=True,
             participants__profile=my_profile,
             participants__is_active=True,
-            match__is_active=True,
         ).filter(
-            Q(match__user_one=my_profile) |
-            Q(match__user_two=my_profile)
+            participants__is_active=True,
         ).exclude(
-            Q(match__user_one__blocks_created__blocked=my_profile) |
-            Q(match__user_two__blocks_created__blocked=my_profile) |
-            Q(match__user_one__blocks_received__blocker=my_profile) |
-            Q(match__user_two__blocks_received__blocker=my_profile)
+            participants__profile_id__in=blocked_profiles
         ).distinct().order_by("-updated_at")
 
     def get_serializer_context(self):
@@ -1429,32 +1435,26 @@ class ChatListView(generics.ListAPIView):
         return context
 
 
-class OpenConversationView(APIView):
+class DirectConversationView(APIView):
 
     permission_classes = [IsAuthenticated]
 
-    def post(self, request, match_id):
+    def post(self, request, profile_id):
 
         my_profile = get_my_profile(request.user)
 
-        match = get_object_or_404(
-            Match,
-            id=match_id,
-            is_active=True
+        other_profile = get_object_or_404(
+            Profile,
+            id=profile_id
         )
 
-        if my_profile not in [match.user_one, match.user_two]:
+        if my_profile.id == other_profile.id:
             return Response(
-                {"detail": "You are not part of this match."},
-                status=status.HTTP_403_FORBIDDEN
+                {"detail": "You cannot chat with yourself."},
+                status=status.HTTP_400_BAD_REQUEST
             )
 
-        other_profile = (
-            match.user_two
-            if match.user_one == my_profile
-            else match.user_one
-        )
-
+        # Do not allow conversations between blocked users.
         blocked = Block.objects.filter(
             Q(blocker=my_profile, blocked=other_profile) |
             Q(blocker=other_profile, blocked=my_profile)
@@ -1468,36 +1468,73 @@ class OpenConversationView(APIView):
 
         with transaction.atomic():
 
-            conversation, created = Conversation.objects.get_or_create(
-                match=match,
-                defaults={"is_active": True}
+            # Lock both profiles to reduce duplicate conversation creation.
+            list(
+                Profile.objects.select_for_update()
+                .filter(id__in=[my_profile.id, other_profile.id])
+                .order_by("id")
             )
 
-            if not conversation.is_active:
-                return Response(
-                    {"detail": "This conversation is inactive."},
-                    status=status.HTTP_403_FORBIDDEN
+            # Find an existing conversation between these two profiles.
+            conversation = Conversation.objects.filter(
+                is_active=True,
+                participants__profile=my_profile,
+                participants__is_active=True,
+            ).filter(
+                participants__profile=other_profile,
+                participants__is_active=True,
+            ).distinct().first()
+
+            created = False
+
+            if conversation is None:
+
+                conversation = Conversation.objects.create(
+                    match=None,
+                    is_active=True
                 )
 
-            for profile in [match.user_one, match.user_two]:
-
-                ConversationParticipant.objects.get_or_create(
+                ConversationParticipant.objects.create(
                     conversation=conversation,
-                    profile=profile,
-                    defaults={"is_active": True}
+                    profile=my_profile,
+                    is_active=True
                 )
+
+                ConversationParticipant.objects.create(
+                    conversation=conversation,
+                    profile=other_profile,
+                    is_active=True
+                )
+
+                created = True
+
+            else:
+
+                # Restore the current user's participant record if inactive.
+                ConversationParticipant.objects.filter(
+                    conversation=conversation,
+                    profile=my_profile
+                ).update(is_active=True)
+
+                ConversationParticipant.objects.filter(
+                    conversation=conversation,
+                    profile=other_profile
+                ).update(is_active=True)
 
         return Response(
             {
                 "conversation_id": str(conversation.id),
-                "match_id": str(match.id),
                 "created": created,
                 "other_profile": ProfileSerializer(
                     other_profile,
                     context={"request": request}
                 ).data
             },
-            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK
+            status=(
+                status.HTTP_201_CREATED
+                if created
+                else status.HTTP_200_OK
+            )
         )
 
 
@@ -1512,10 +1549,9 @@ class ConversationMessagesView(generics.ListAPIView):
         my_profile = get_my_profile(self.request.user)
 
         conversation = get_object_or_404(
-            Conversation.objects.select_related("match"),
+            Conversation,
             id=self.kwargs["conversation_id"],
-            is_active=True,
-            match__is_active=True
+            is_active=True
         )
 
         is_participant = ConversationParticipant.objects.filter(
@@ -1527,25 +1563,22 @@ class ConversationMessagesView(generics.ListAPIView):
         if not is_participant:
             return Message.objects.none()
 
-        other_profile = (
-            conversation.match.user_two
-            if conversation.match.user_one == my_profile
-            else conversation.match.user_one
+        other_profiles = Profile.objects.filter(
+            conversations__conversation=conversation,
+            conversations__is_active=True
+        ).exclude(
+            id=my_profile.id
         )
 
-        if my_profile not in [
-            conversation.match.user_one,
-            conversation.match.user_two
-        ]:
-            return Message.objects.none()
+        for other_profile in other_profiles:
 
-        blocked = Block.objects.filter(
-            Q(blocker=my_profile, blocked=other_profile) |
-            Q(blocker=other_profile, blocked=my_profile)
-        ).exists()
+            blocked = Block.objects.filter(
+                Q(blocker=my_profile, blocked=other_profile) |
+                Q(blocker=other_profile, blocked=my_profile)
+            ).exists()
 
-        if blocked:
-            return Message.objects.none()
+            if blocked:
+                return Message.objects.none()
 
         return Message.objects.filter(
             conversation=conversation
