@@ -462,8 +462,8 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
 
                 conversation = (
                     Conversation.objects
-                    .select_for_update()
                     .select_related("match")
+                    .select_for_update(of=("self",))
                     .get(
                         id=conversation_id,
                         is_active=True,
